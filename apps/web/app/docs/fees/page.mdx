@@ -1,0 +1,67 @@
+# Fees
+
+Every fee a streak can meet, who takes it and when. The app shows each one in the ticket before you open.
+
+## At a glance
+
+| Fee | Who takes it | How much | When |
+|---|---|---|---|
+| Kyma open fee | Kyma | 1% of the stake | Once, when you open |
+| Buying shares | HyperCore | No fee | Each leg |
+| Settlement fee | HyperCore | About 0.14% of the settled value, est. | Each leg that settles with a payout |
+| Relay fee | Relay | From the live quote | When you pay from Elysium, or move money with Relay |
+| Network fees | The networks | Gas in HYPE | Each transaction you sign |
+| Market fee | Kyma | 0.5% of the sale price, paid by the seller | When a listing sells |
+| New account activation | HyperCore | 1 USDC | Paid by Kyma from its fees, never by you |
+
+## Kyma's open fee
+
+Kyma takes 1% of your stake, once, when the streak opens. It comes off before leg 1 is bought:
+
+```
+C_1 = S × (1 − 1%)
+```
+
+For a 20 USDC stake the fee is 0.20 USDC and 19.80 USDC goes into play. For 50 USDC it is 0.50 and 49.50 goes into play. The fee is rounded down.
+
+Apart from the market fee when a streak is sold, Kyma takes nothing else: nothing per leg, nothing on wins, nothing on payouts. The admin can change the open fee only within a hard limit written into the contract: never above 2%. Since the fee is taken once at open, a change never touches a streak that is already open.
+
+## HyperCore fees
+
+HyperCore charges no fee to buy outcome shares. It does charge when shares settle into USDC.
+
+The rate is the account's fee tier times a multiplier set for the market. At the base tier the spot taker fee is 0.07%, and the HIP-4 daily markets double it, so the settlement fee is about 0.14% of the settled value. Kyma's streak accounts only buy and hold to settlement, so this is the only HyperCore fee they pay.
+
+For example, if 100 shares settle at 1 USDC each, the fee is about 0.14 USDC and 99.86 USDC lands on the account. A missed leg settles at 0, so there is no fee on it.
+
+Kyma shows this fee as "HyperCore settlement fee, est." The real amount is whatever HyperCore charges, and you can see it in your streak account's history. See [Your streak's HyperCore account](/docs/hypercore-account).
+
+## Relay fee
+
+Relay is the fast way to move USDC between Elysium and HyperEVM. You pay its fee when you open a streak from Elysium, and when you use Relay to move a payout. The fee comes from Relay's live quote and the app shows it before you sign. As a rough guide, one quote for 20 USDC came to about 0.3%. It changes with the amount and with conditions.
+
+Opening directly on HyperEVM has no Relay fee. See [Payouts and moving money](/docs/payouts).
+
+## Network fees
+
+Elysium and HyperEVM both use HYPE for gas. You pay gas for the transactions you sign yourself:
+
+- opening a streak, on Elysium or on HyperEVM,
+- Redeem,
+- listing, buying or cancelling on the Kyma market.
+
+You do not pay gas for the daily work. The keeper pays its own gas to buy legs, confirm fills, settle legs and send payouts. Messages from HyperEVM to Elysium, such as minting your token, state updates and payouts, are paid from Kyma's gas tank.
+
+## Market fee
+
+When a streak sells on the Kyma market, the seller pays 0.5% of the sale price to Kyma. The buyer pays the listed price and gas, nothing more.
+
+## New account activation
+
+HyperCore charges 1 USDC the first time money arrives on a new account. When a streak needs a new account, Kyma pays this from the fees it has collected. It never comes out of your stake. Most streaks reuse an empty account from a pool, so it is rarely needed.
+
+## Leftovers are not fees
+
+Shares are bought in whole lots, so a little USDC is left after each purchase. That leftover stays on your streak's account and rides along with it. See [Streaks and legs](/docs/streaks-and-legs).
+
+Next: [Your streak's HyperCore account](/docs/hypercore-account)

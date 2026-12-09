@@ -1,0 +1,135 @@
+# Glossary
+
+Short definitions of the words used across Kyma, in alphabetical order.
+
+## B
+
+### Bank
+
+An option you choose when you open a streak: keep 0% (Let it ride), 25% or 50% (Bank half) of every win as USDC. Banked money stays on the streak's account, no longer rides, and is paid out when the streak ends, even if a later leg misses. See [Bank](/docs/bank).
+
+### Busted
+
+The status of a streak whose leg missed. The streak is over. The holder gets what was banked plus any leftover USDC.
+
+## C
+
+### Closing
+
+The status of a streak that is ending early under the rules: too little of a leg could be bought at the roll, or the price stayed out of bounds for the whole window. Any shares it holds play out the current leg, then everything is paid out. See [Buying a leg](/docs/buying-a-leg).
+
+### CoreWriter
+
+A system contract on HyperEVM, at `0x3333333333333333333333333333333333333333`, that lets contracts send actions to HyperCore, such as placing an order or sending USDC. HyperCore runs these actions a few seconds later.
+
+## E
+
+### Elysium
+
+A chain built for Hyperliquid by Kinetiq (chain id 99901). It settles to HyperEVM and uses HYPE for gas. Streak tokens, payouts and the Kyma market live on Elysium.
+
+### est.
+
+Short for estimate. It marks numbers that depend on prices or fees not known yet, such as the price of future legs, the value of a live streak or HyperCore's settlement fee.
+
+## H
+
+### HIP-4
+
+Hyperliquid Improvement Proposal 4, which added outcome markets to HyperCore. The daily markets Kyma uses are HIP-4 markets. See [The daily markets](/docs/daily-markets).
+
+### HyperCore
+
+Hyperliquid's core trading layer: its order books, balances and settlement. Your streak's money and shares sit here, on the streak's own account.
+
+### HyperEVM
+
+The smart contract chain that runs next to HyperCore (chain id 999). Kyma's main contracts, `KymaVault`, `StreakAccount` and `OutcomeRegistry`, live here.
+
+## I
+
+### Implied multiplier
+
+On the Kyma market: what a buyer would get if every remaining leg of a listed streak hits, divided by the listing price. It is an estimate.
+
+## K
+
+### Keeper
+
+A program run by Kyma that sends the daily transactions: writing the market registry, buying and settling legs, sending updates and payouts. It holds only HYPE for gas, never user money. See [The keeper and the market registry](/docs/keeper-and-registry).
+
+## L
+
+### Leg
+
+One call on one daily market: an asset (BTC, ETH, HYPE or SOL) and a side (Up or Down). A streak has two to five legs, one per day.
+
+### Let it ride
+
+The Bank option that keeps nothing aside. Every win rolls fully into the next leg.
+
+### Lot
+
+The smallest step in which shares are bought. Share amounts are rounded down to it. On mainnet the outcome books currently trade whole shares.
+
+## M
+
+### Mark price
+
+HyperCore's reference price for an asset's perpetual contract. The daily markets record it as the start price when they open and settle against it at 06:00 UTC.
+
+### Multiplier
+
+A streak's value divided by its stake, written like 1.90×. The final multiplier is the payout divided by the stake.
+
+## O
+
+### Outcome market
+
+A market on a question with fixed answers. Each answer, or side, is a token that HyperCore turns into USDC when the market settles: 1 USDC per share for the right side and 0 for the wrong one.
+
+## R
+
+### Redeem
+
+Collecting a payout on Elysium. Redeem burns the streak token and sends its USDC to the holder's wallet.
+
+### Relay
+
+A third-party bridge that moves money between chains quickly and can call a contract when the money arrives. Kyma uses it to open streaks from Elysium and to move payouts off Elysium without the 24 hour wait of the canonical bridge. Relay charges a fee, shown from its live quote.
+
+### Retryable ticket
+
+A message from HyperEVM to Elysium. It normally runs by itself when it arrives. If it does not, it can be run again for up to 7 days. Kyma uses these to mint tokens, send updates and settle payouts.
+
+### Roll
+
+The move from one leg to the next. At 06:00 UTC the old leg settles and its payout buys the next leg on the new day's market.
+
+### Roll window
+
+The first 60 minutes after 06:00 UTC, when next legs are bought in slices.
+
+## S
+
+### Settlement
+
+The moment a market ends and HyperCore turns its shares into USDC on its own. For the daily price markets each share becomes 1 USDC or 0. HyperCore takes a fee of about 0.14% of the settled value.
+
+### Slice
+
+One of the 6 parts a leg's purchase is split into. Slices are spread across the roll window: counting from 0, slice number k can go out no earlier than 06:00 UTC plus k times 10 minutes.
+
+### Streak
+
+One stake that rides through two to five legs, one per day. Every win rolls into the next call. Each streak is a token on Elysium.
+
+### Streak account
+
+A streak's own account on HyperCore. It belongs to a `StreakAccount` contract on HyperEVM, has no private key, and can only deposit, buy outcome shares and send USDC back along fixed routes. See [Your streak's HyperCore account](/docs/hypercore-account).
+
+## U
+
+### Up and Down
+
+The two sides of a daily market. Up is Yes, side 0: the price at 06:00 UTC is at or above the start price. Down is No, side 1: it is below.

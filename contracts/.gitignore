@@ -1,0 +1,6 @@
+# dependencies are installed with forge install --no-git (see README.md)
+*/lib/
+# build output and dry-run records (also covered by the root .gitignore)
+*/out/
+*/cache/
+*/broadcast/

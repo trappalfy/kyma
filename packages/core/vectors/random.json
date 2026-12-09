@@ -1,0 +1,2725 @@
+{
+ "source": "packages/core/scripts/gen-vectors.ts",
+ "cases": [
+  {
+   "name": "ASSET_A_ASSET_B_00",
+   "stake6": 736412629,
+   "openFeeBps": 100,
+   "bankBps": 5000,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    11265572
+   ],
+   "sf8": [
+    0
+   ],
+   "fillBps": [
+    6971
+   ],
+   "expectShares8": [
+    451126000000
+   ],
+   "expectRest6": [
+    220829259
+   ],
+   "expectPayout6": [
+    0
+   ],
+   "expectValue6": [
+    220829259
+   ],
+   "expectFinal6": 220829259,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_01",
+   "stake6": 651519144,
+   "openFeeBps": 200,
+   "bankBps": 0,
+   "settleFeeBps": 14,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    40930069,
+    80429407,
+    79889607,
+    46702276
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    155995000000,
+    193681000000,
+    242096000000,
+    517656000000
+   ],
+   "expectRest6": [
+    150,
+    1422,
+    4458,
+    3775
+   ],
+   "expectPayout6": [
+    1557766070,
+    1934098466,
+    2417570656,
+    0
+   ],
+   "expectValue6": [
+    1557766220,
+    1934099888,
+    2417575114,
+    3775
+   ],
+   "expectFinal6": 3775,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_02",
+   "stake6": 374056649,
+   "openFeeBps": 0,
+   "bankBps": 5000,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    50544319
+   ],
+   "sf8": [
+    0
+   ],
+   "fillBps": [
+    10000
+   ],
+   "expectShares8": [
+    74005000000
+   ],
+   "expectRest6": [
+    3416
+   ],
+   "expectPayout6": [
+    0
+   ],
+   "expectValue6": [
+    3416
+   ],
+   "expectFinal6": 3416,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_03",
+   "stake6": 679121975,
+   "openFeeBps": 0,
+   "bankBps": 2500,
+   "settleFeeBps": 7,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    47406449,
+    78112971,
+    66389642
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    5346,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    76500000000,
+    103700000000,
+    117100000000
+   ],
+   "expectRest6": [
+    316462640,
+    663845,
+    280751
+   ],
+   "expectPayout6": [
+    764464500,
+    1036274100,
+    1170180300
+   ],
+   "expectValue6": [
+    1080927140,
+    1307169730,
+    1699927322
+   ],
+   "expectFinal6": 1699927322,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_04",
+   "stake6": 86495181,
+   "openFeeBps": 50,
+   "bankBps": 5000,
+   "settleFeeBps": 7,
+   "lot8": 100000000,
+   "maxLegValue6": 587950820,
+   "px8": [
+    30572541,
+    47513637
+   ],
+   "sf8": [
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    28100000000,
+    29500000000
+   ],
+   "expectRest6": [
+    153865,
+    313353
+   ],
+   "expectPayout6": [
+    280803300,
+    294793500
+   ],
+   "expectValue6": [
+    280957165,
+    435585435
+   ],
+   "expectFinal6": 435585435,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_05",
+   "stake6": 359644291,
+   "openFeeBps": 200,
+   "bankBps": 5000,
+   "settleFeeBps": 7,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    61322109,
+    66425291,
+    65000395,
+    47031449
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    57400000000,
+    43200000000,
+    33200000000,
+    35200000000
+   ],
+   "expectRest6": [
+    462500,
+    73092,
+    84034,
+    375116
+   ],
+   "expectPayout6": [
+    573598200,
+    431697600,
+    331767600,
+    351753600
+   ],
+   "expectValue6": [
+    574060700,
+    718801042,
+    834767330,
+    1020970229
+   ],
+   "expectFinal6": 1020970229,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_06",
+   "stake6": 232864166,
+   "openFeeBps": 0,
+   "bankBps": 0,
+   "settleFeeBps": 0,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    56533875,
+    42418666,
+    64802379,
+    45805083
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    41190000000,
+    97103000000,
+    149845000000,
+    327136000000
+   ],
+   "expectRest6": [
+    1134,
+    3161,
+    1912,
+    2748
+   ],
+   "expectPayout6": [
+    411900000,
+    971030000,
+    1498450000,
+    3271360000
+   ],
+   "expectValue6": [
+    411901134,
+    971033161,
+    1498451912,
+    3271362748
+   ],
+   "expectFinal6": 3271362748,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_07",
+   "stake6": 445858156,
+   "openFeeBps": 50,
+   "bankBps": 0,
+   "settleFeeBps": 14,
+   "lot8": 100000000,
+   "maxLegValue6": 570575040,
+   "px8": [
+    53341792,
+    77815909,
+    34117073,
+    34314736
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000,
+    50000000
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    83100000000,
+    73300000000,
+    167200000000,
+    166200000000
+   ],
+   "expectRest6": [
+    358574,
+    184427,
+    137579,
+    264127
+   ],
+   "expectPayout6": [
+    829836600,
+    731973800,
+    1669659200,
+    829836600
+   ],
+   "expectValue6": [
+    830195174,
+    991778361,
+    2091000100,
+    2350525787
+   ],
+   "expectFinal6": 2350525787,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_08",
+   "stake6": 827487116,
+   "openFeeBps": 200,
+   "bankBps": 5000,
+   "settleFeeBps": 0,
+   "lot8": 1000000,
+   "maxLegValue6": 898621189,
+   "px8": [
+    81592415,
+    69333778
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    99388000000,
+    71674000000
+   ],
+   "expectRest6": [
+    6679,
+    419
+   ],
+   "expectPayout6": [
+    993880000,
+    0
+   ],
+   "expectValue6": [
+    993886679,
+    496943758
+   ],
+   "expectFinal6": 496943758,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_09",
+   "stake6": 39475722,
+   "openFeeBps": 200,
+   "bankBps": 5000,
+   "settleFeeBps": 14,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    79808277,
+    71514391
+   ],
+   "sf8": [
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    4800000000,
+    3300000000
+   ],
+   "expectRest6": [
+    378235,
+    555768
+   ],
+   "expectPayout6": [
+    47932800,
+    32953800
+   ],
+   "expectValue6": [
+    48311035,
+    57665085
+   ],
+   "expectFinal6": 57665085,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_10",
+   "stake6": 988759593,
+   "openFeeBps": 50,
+   "bankBps": 0,
+   "settleFeeBps": 14,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    76265879,
+    71634801
+   ],
+   "sf8": [
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    9705,
+    10000
+   ],
+   "expectShares8": [
+    125100000000,
+    178500000000
+   ],
+   "expectRest6": [
+    29729649,
+    297051
+   ],
+   "expectPayout6": [
+    1249248600,
+    1782501000
+   ],
+   "expectValue6": [
+    1278978249,
+    1782798051
+   ],
+   "expectFinal6": 1782798051,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_11",
+   "stake6": 843095686,
+   "openFeeBps": 200,
+   "bankBps": 0,
+   "settleFeeBps": 14,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    29475377,
+    31473679
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    9691
+   ],
+   "expectShares8": [
+    280300000000,
+    861800000000
+   ],
+   "expectRest6": [
+    38955,
+    86713098
+   ],
+   "expectPayout6": [
+    2799075800,
+    0
+   ],
+   "expectValue6": [
+    2799114755,
+    86713098
+   ],
+   "expectFinal6": 86713098,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_12",
+   "stake6": 231131314,
+   "openFeeBps": 0,
+   "bankBps": 2500,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 715462470,
+   "px8": [
+    23632824
+   ],
+   "sf8": [
+    0
+   ],
+   "fillBps": [
+    10000
+   ],
+   "expectShares8": [
+    97800000000
+   ],
+   "expectRest6": [
+    2295
+   ],
+   "expectPayout6": [
+    0
+   ],
+   "expectValue6": [
+    2295
+   ],
+   "expectFinal6": 2295,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_13",
+   "stake6": 222129563,
+   "openFeeBps": 200,
+   "bankBps": 2500,
+   "settleFeeBps": 0,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    65274064,
+    45305399
+   ],
+   "sf8": [
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    33349000000,
+    55207000000
+   ],
+   "expectRest6": [
+    4495,
+    3355
+   ],
+   "expectPayout6": [
+    333490000,
+    552070000
+   ],
+   "expectValue6": [
+    333494495,
+    635446978
+   ],
+   "expectFinal6": 635446978,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_14",
+   "stake6": 383442464,
+   "openFeeBps": 200,
+   "bankBps": 0,
+   "settleFeeBps": 14,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    40554706,
+    65533134
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    92658000000,
+    141193000000
+   ],
+   "expectRest6": [
+    1820,
+    2629
+   ],
+   "expectPayout6": [
+    925282788,
+    0
+   ],
+   "expectValue6": [
+    925284608,
+    2629
+   ],
+   "expectFinal6": 2629,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_15",
+   "stake6": 136080351,
+   "openFeeBps": 200,
+   "bankBps": 0,
+   "settleFeeBps": 14,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    58150165,
+    32664615
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    22900000000,
+    70000000000
+   ],
+   "expectRest6": [
+    194866,
+    221961
+   ],
+   "expectPayout6": [
+    228679400,
+    0
+   ],
+   "expectValue6": [
+    228874266,
+    221961
+   ],
+   "expectFinal6": 221961,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_16",
+   "stake6": 719569693,
+   "openFeeBps": 50,
+   "bankBps": 0,
+   "settleFeeBps": 0,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    44768084,
+    28958187,
+    29133549,
+    29668522,
+    66620333
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000,
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    8154,
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    159900000000,
+    450200000000,
+    1646700000000,
+    5550300000000,
+    8331200000000
+   ],
+   "expectRest6": [
+    130181,
+    295432602,
+    11088,
+    91322,
+    359493
+   ],
+   "expectPayout6": [
+    1599000000,
+    4502000000,
+    16467000000,
+    55503000000,
+    0
+   ],
+   "expectValue6": [
+    1599130181,
+    4797432602,
+    16467011088,
+    55503091322,
+    359493
+   ],
+   "expectFinal6": 359493,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_17",
+   "stake6": 149402574,
+   "openFeeBps": 200,
+   "bankBps": 5000,
+   "settleFeeBps": 0,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    52481981
+   ],
+   "sf8": [
+    0
+   ],
+   "fillBps": [
+    6362
+   ],
+   "expectShares8": [
+    17748000000
+   ],
+   "expectRest6": [
+    53269503
+   ],
+   "expectPayout6": [
+    0
+   ],
+   "expectValue6": [
+    53269503
+   ],
+   "expectFinal6": 53269503,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_18",
+   "stake6": 530451974,
+   "openFeeBps": 0,
+   "bankBps": 0,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    66700519,
+    16512003,
+    19738436
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    50000000
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    79527000000,
+    481295000000,
+    2436658000000
+   ],
+   "expectRest6": [
+    2756,
+    1618,
+    754
+   ],
+   "expectPayout6": [
+    794713311,
+    4809580935,
+    12174761697
+   ],
+   "expectValue6": [
+    794716067,
+    4809582553,
+    12174762451
+   ],
+   "expectFinal6": 12174762451,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_19",
+   "stake6": 249308017,
+   "openFeeBps": 0,
+   "bankBps": 5000,
+   "settleFeeBps": 14,
+   "lot8": 1000000,
+   "maxLegValue6": 703108514,
+   "px8": [
+    41878096,
+    82012601
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    59531000000,
+    36243000000
+   ],
+   "expectRest6": [
+    3523,
+    1775
+   ],
+   "expectPayout6": [
+    594476566,
+    0
+   ],
+   "expectValue6": [
+    594480089,
+    297241819
+   ],
+   "expectFinal6": 297241819,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_20",
+   "stake6": 42163305,
+   "openFeeBps": 200,
+   "bankBps": 2500,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    67859070,
+    37545976,
+    63710113
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    6089000000,
+    12154000000,
+    14298000000
+   ],
+   "expectRest6": [
+    651,
+    2641,
+    453
+   ],
+   "expectPayout6": [
+    60847377,
+    121454922,
+    0
+   ],
+   "expectValue6": [
+    60848028,
+    136669570,
+    45576850
+   ],
+   "expectFinal6": 45576850,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_21",
+   "stake6": 946744829,
+   "openFeeBps": 200,
+   "bankBps": 5000,
+   "settleFeeBps": 14,
+   "lot8": 1000000,
+   "maxLegValue6": 373489730,
+   "px8": [
+    10448931,
+    58276892
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    357443000000,
+    64088000000
+   ],
+   "expectRest6": [
+    5,
+    4784
+   ],
+   "expectPayout6": [
+    3569425798,
+    0
+   ],
+   "expectValue6": [
+    4123746006,
+    3750261060
+   ],
+   "expectFinal6": 3750261060,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_22",
+   "stake6": 95274712,
+   "openFeeBps": 0,
+   "bankBps": 5000,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    53218300,
+    38661668,
+    38353236
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    17902000000,
+    23136000000,
+    30140000000
+   ],
+   "expectRest6": [
+    3311,
+    1363,
+    3052
+   ],
+   "expectPayout6": [
+    178894686,
+    231198048,
+    301189020
+   ],
+   "expectValue6": [
+    178897997,
+    320648409,
+    506240775
+   ],
+   "expectFinal6": 506240775,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_23",
+   "stake6": 884401859,
+   "openFeeBps": 100,
+   "bankBps": 2500,
+   "settleFeeBps": 0,
+   "lot8": 1000000,
+   "maxLegValue6": 356786553,
+   "px8": [
+    65484208,
+    50290914,
+    38347932
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    5419,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    29525000000,
+    68406000000,
+    93039000000
+   ],
+   "expectRest6": [
+    163444428,
+    794,
+    1228
+   ],
+   "expectPayout6": [
+    295250000,
+    684060000,
+    930390000
+   ],
+   "expectValue6": [
+    977465716,
+    1317505689,
+    1891110364
+   ],
+   "expectFinal6": 1891110364,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_24",
+   "stake6": 919520394,
+   "openFeeBps": 100,
+   "bankBps": 5000,
+   "settleFeeBps": 0,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    84674337,
+    70884037,
+    71418886
+   ],
+   "sf8": [
+    50000000,
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    6159,
+    7651
+   ],
+   "expectShares8": [
+    107508000000,
+    23353000000,
+    18038000000
+   ],
+   "expectRest6": [
+    8328,
+    103238672,
+    39558949
+   ],
+   "expectPayout6": [
+    537540000,
+    233530000,
+    0
+   ],
+   "expectValue6": [
+    537548328,
+    605542836,
+    476717449
+   ],
+   "expectFinal6": 476717449,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_25",
+   "stake6": 292230851,
+   "openFeeBps": 100,
+   "bankBps": 0,
+   "settleFeeBps": 7,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    78783066,
+    42954484
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    5074
+   ],
+   "expectShares8": [
+    36700000000,
+    43300000000
+   ],
+   "expectRest6": [
+    174690,
+    180924874
+   ],
+   "expectPayout6": [
+    366743100,
+    0
+   ],
+   "expectValue6": [
+    366917790,
+    180924874
+   ],
+   "expectFinal6": 180924874,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_26",
+   "stake6": 712407497,
+   "openFeeBps": 100,
+   "bankBps": 0,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    63926124
+   ],
+   "sf8": [
+    0
+   ],
+   "fillBps": [
+    10000
+   ],
+   "expectShares8": [
+    110327000000
+   ],
+   "expectRest6": [
+    5674
+   ],
+   "expectPayout6": [
+    0
+   ],
+   "expectValue6": [
+    5674
+   ],
+   "expectFinal6": 5674,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_27",
+   "stake6": 677160034,
+   "openFeeBps": 50,
+   "bankBps": 5000,
+   "settleFeeBps": 14,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    35540114,
+    59050029,
+    10729261,
+    48468664,
+    65661434
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000,
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000,
+    10000,
+    6141
+   ],
+   "expectShares8": [
+    189581000000,
+    160301000000,
+    745981000000,
+    768472000000,
+    358854000000
+   ],
+   "expectRest6": [
+    1198,
+    662,
+    738,
+    2385,
+    1480695065
+   ],
+   "expectPayout6": [
+    1893155866,
+    1600765786,
+    7449366266,
+    7673961392,
+    3583516044
+   ],
+   "expectValue6": [
+    1893157064,
+    2547344980,
+    9196328760,
+    13145609035,
+    14372838255
+   ],
+   "expectFinal6": 14372838255,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_28",
+   "stake6": 322626488,
+   "openFeeBps": 50,
+   "bankBps": 2500,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    71630787,
+    49704286,
+    13852824
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    44814000000,
+    67574000000,
+    365595000000
+   ],
+   "expectRest6": [
+    7147,
+    3344,
+    425
+   ],
+   "expectPayout6": [
+    447826302,
+    675266982,
+    0
+   ],
+   "expectValue6": [
+    447833449,
+    787228688,
+    280776368
+   ],
+   "expectFinal6": 280776368,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_29",
+   "stake6": 388725832,
+   "openFeeBps": 0,
+   "bankBps": 5000,
+   "settleFeeBps": 0,
+   "lot8": 100000000,
+   "maxLegValue6": 743370019,
+   "px8": [
+    35322488,
+    38806678
+   ],
+   "sf8": [
+    50000000,
+    50000000
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    110000000000,
+    70800000000
+   ],
+   "expectRest6": [
+    178464,
+    337951
+   ],
+   "expectPayout6": [
+    550000000,
+    354000000
+   ],
+   "expectValue6": [
+    550178464,
+    629427183
+   ],
+   "expectFinal6": 629427183,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_30",
+   "stake6": 245854240,
+   "openFeeBps": 100,
+   "bankBps": 0,
+   "settleFeeBps": 14,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    47812432,
+    51565914
+   ],
+   "sf8": [
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    50906000000,
+    98582000000
+   ],
+   "expectRest6": [
+    1731,
+    1953
+   ],
+   "expectPayout6": [
+    508347316,
+    984439852
+   ],
+   "expectValue6": [
+    508349047,
+    984441805
+   ],
+   "expectFinal6": 984441805,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_31",
+   "stake6": 151759059,
+   "openFeeBps": 200,
+   "bankBps": 5000,
+   "settleFeeBps": 0,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    47727697,
+    62389476
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    31100000000,
+    24900000000
+   ],
+   "expectRest6": [
+    290740,
+    295574
+   ],
+   "expectPayout6": [
+    311000000,
+    0
+   ],
+   "expectValue6": [
+    311290740,
+    155940944
+   ],
+   "expectFinal6": 155940944,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_32",
+   "stake6": 878857334,
+   "openFeeBps": 0,
+   "bankBps": 2500,
+   "settleFeeBps": 14,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    16232073,
+    69688525,
+    46617946
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    541400000000,
+    581800000000,
+    934700000000
+   ],
+   "expectRest6": [
+    52901,
+    376591,
+    294131
+   ],
+   "expectPayout6": [
+    5406420400,
+    5809854800,
+    0
+   ],
+   "expectValue6": [
+    5406473301,
+    7161849716,
+    2804470303
+   ],
+   "expectFinal6": 2804470303,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_33",
+   "stake6": 984335414,
+   "openFeeBps": 100,
+   "bankBps": 2500,
+   "settleFeeBps": 7,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    35287782,
+    50161123,
+    72221591,
+    58613562
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    276100000000,
+    412500000000,
+    428100000000,
+    547300000000
+   ],
+   "expectRest6": [
+    196398,
+    301450,
+    4152,
+    585340
+   ],
+   "expectPayout6": [
+    2759067300,
+    4122112500,
+    4278003300,
+    5469168900
+   ],
+   "expectValue6": [
+    2759263698,
+    4812229874,
+    5998426863,
+    8259675514
+   ],
+   "expectFinal6": 8259675514,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_34",
+   "stake6": 330511305,
+   "openFeeBps": 200,
+   "bankBps": 0,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    31969725,
+    19749546
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    101314000000,
+    512636000000
+   ],
+   "expectRest6": [
+    3007,
+    982
+   ],
+   "expectPayout6": [
+    1012430802,
+    0
+   ],
+   "expectValue6": [
+    1012433809,
+    982
+   ],
+   "expectFinal6": 982,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_35",
+   "stake6": 110296908,
+   "openFeeBps": 200,
+   "bankBps": 5000,
+   "settleFeeBps": 14,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    50301159,
+    78937956
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    21400000000,
+    13500000000
+   ],
+   "expectRest6": [
+    446489,
+    507204
+   ],
+   "expectPayout6": [
+    213700400,
+    0
+   ],
+   "expectValue6": [
+    214146889,
+    107580648
+   ],
+   "expectFinal6": 107580648,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_36",
+   "stake6": 980231642,
+   "openFeeBps": 0,
+   "bankBps": 2500,
+   "settleFeeBps": 14,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    82389001,
+    28603433,
+    58024526
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    7044,
+    10000
+   ],
+   "expectShares8": [
+    118900000000,
+    219400000000,
+    317200000000
+   ],
+   "expectRest6": [
+    626420,
+    263412044,
+    217368
+   ],
+   "expectPayout6": [
+    1187335400,
+    2190928400,
+    0
+   ],
+   "expectValue6": [
+    1187961820,
+    2751330899,
+    910792934
+   ],
+   "expectFinal6": 910792934,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_37",
+   "stake6": 946576196,
+   "openFeeBps": 100,
+   "bankBps": 5000,
+   "settleFeeBps": 0,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    26542839
+   ],
+   "sf8": [
+    0
+   ],
+   "fillBps": [
+    10000
+   ],
+   "expectShares8": [
+    353055000000
+   ],
+   "expectRest6": [
+    2232
+   ],
+   "expectPayout6": [
+    0
+   ],
+   "expectValue6": [
+    2232
+   ],
+   "expectFinal6": 2232,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_38",
+   "stake6": 362010323,
+   "openFeeBps": 100,
+   "bankBps": 0,
+   "settleFeeBps": 7,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    38053663,
+    13416069,
+    38112134
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    94100000000,
+    701100000000,
+    1838200000000
+   ],
+   "expectRest6": [
+    305251,
+    45953,
+    365781
+   ],
+   "expectPayout6": [
+    940341300,
+    7006092300,
+    18369132600
+   ],
+   "expectValue6": [
+    940646551,
+    7006138253,
+    18369498381
+   ],
+   "expectFinal6": 18369498381,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_39",
+   "stake6": 458518620,
+   "openFeeBps": 0,
+   "bankBps": 2500,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    29767384,
+    28637534
+   ],
+   "sf8": [
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    8707,
+    5184
+   ],
+   "expectShares8": [
+    134117000000,
+    190006000000
+   ],
+   "expectRest6": [
+    59287396,
+    505508604
+   ],
+   "expectPayout6": [
+    1340231181,
+    1898729958
+   ],
+   "expectValue6": [
+    1399518577,
+    2754118206
+   ],
+   "expectFinal6": 2754118206,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_40",
+   "stake6": 309061684,
+   "openFeeBps": 100,
+   "bankBps": 0,
+   "settleFeeBps": 0,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    48274811,
+    56141065,
+    33993511,
+    39990086
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    63300000000,
+    112800000000,
+    331800000000,
+    829700000000
+   ],
+   "expectRest6": [
+    391514,
+    120300,
+    215605,
+    238169
+   ],
+   "expectPayout6": [
+    633000000,
+    1128000000,
+    3318000000,
+    0
+   ],
+   "expectValue6": [
+    633391514,
+    1128120300,
+    3318215605,
+    238169
+   ],
+   "expectFinal6": 238169,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_41",
+   "stake6": 876937867,
+   "openFeeBps": 50,
+   "bankBps": 5000,
+   "settleFeeBps": 0,
+   "lot8": 1000000,
+   "maxLegValue6": 742318941,
+   "px8": [
+    15866150,
+    75156894,
+    16672392
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    9232,
+    10000
+   ],
+   "expectShares8": [
+    467863000000,
+    91183000000,
+    290553000000
+   ],
+   "expectRest6": [
+    487,
+    57015834,
+    1565
+   ],
+   "expectPayout6": [
+    4678630000,
+    911830000,
+    2905530000
+   ],
+   "expectValue6": [
+    4808864724,
+    5035391617,
+    7456500265
+   ],
+   "expectFinal6": 7456500265,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_42",
+   "stake6": 352245601,
+   "openFeeBps": 0,
+   "bankBps": 2500,
+   "settleFeeBps": 14,
+   "lot8": 100000000,
+   "maxLegValue6": 531784472,
+   "px8": [
+    30371670
+   ],
+   "sf8": [
+    0
+   ],
+   "fillBps": [
+    10000
+   ],
+   "expectShares8": [
+    115900000000
+   ],
+   "expectRest6": [
+    237945
+   ],
+   "expectPayout6": [
+    0
+   ],
+   "expectValue6": [
+    237945
+   ],
+   "expectFinal6": 237945,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_43",
+   "stake6": 451569698,
+   "openFeeBps": 50,
+   "bankBps": 5000,
+   "settleFeeBps": 7,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    39320193
+   ],
+   "sf8": [
+    0
+   ],
+   "fillBps": [
+    5810
+   ],
+   "expectShares8": [
+    66300000000
+   ],
+   "expectRest6": [
+    188618970
+   ],
+   "expectPayout6": [
+    0
+   ],
+   "expectValue6": [
+    188618970
+   ],
+   "expectFinal6": 188618970,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_44",
+   "stake6": 734225602,
+   "openFeeBps": 50,
+   "bankBps": 0,
+   "settleFeeBps": 14,
+   "lot8": 1000000,
+   "maxLegValue6": 752407850,
+   "px8": [
+    36068164
+   ],
+   "sf8": [
+    0
+   ],
+   "fillBps": [
+    10000
+   ],
+   "expectShares8": [
+    202548000000
+   ],
+   "expectRest6": [
+    1025
+   ],
+   "expectPayout6": [
+    0
+   ],
+   "expectValue6": [
+    1025
+   ],
+   "expectFinal6": 1025,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_45",
+   "stake6": 891077883,
+   "openFeeBps": 0,
+   "bankBps": 0,
+   "settleFeeBps": 14,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    62014537,
+    38331283,
+    11998983
+   ],
+   "sf8": [
+    100000000,
+    50000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    143688000000,
+    374334000000,
+    1557674000000
+   ],
+   "expectRest6": [
+    3403,
+    1521,
+    798
+   ],
+   "expectPayout6": [
+    1434868368,
+    1869049662,
+    15554932564
+   ],
+   "expectValue6": [
+    1434871771,
+    1869051183,
+    15554933362
+   ],
+   "expectFinal6": 15554933362,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_46",
+   "stake6": 593750004,
+   "openFeeBps": 100,
+   "bankBps": 2500,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 226913307,
+   "px8": [
+    63985533,
+    16305904
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    35463000000,
+    139160000000
+   ],
+   "expectRest6": [
+    1411,
+    346
+   ],
+   "expectPayout6": [
+    354381759,
+    0
+   ],
+   "expectValue6": [
+    715282367,
+    488369406
+   ],
+   "expectFinal6": 488369406,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_47",
+   "stake6": 44708545,
+   "openFeeBps": 50,
+   "bankBps": 0,
+   "settleFeeBps": 7,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    78879041,
+    23353064,
+    34493660
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    6185,
+    10000
+   ],
+   "expectShares8": [
+    5600000000,
+    14900000000,
+    49300000000
+   ],
+   "expectRest6": [
+    312740,
+    21477474,
+    319430
+   ],
+   "expectPayout6": [
+    55960800,
+    148895700,
+    0
+   ],
+   "expectValue6": [
+    56273540,
+    170373174,
+    319430
+   ],
+   "expectFinal6": 319430,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_48",
+   "stake6": 250896186,
+   "openFeeBps": 100,
+   "bankBps": 5000,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    50282827,
+    77816987
+   ],
+   "sf8": [
+    50000000,
+    0
+   ],
+   "fillBps": [
+    5972,
+    10000
+   ],
+   "expectShares8": [
+    29500000000,
+    15899000000
+   ],
+   "expectRest6": [
+    100052885,
+    3590
+   ],
+   "expectPayout6": [
+    147396750,
+    0
+   ],
+   "expectValue6": [
+    247449635,
+    123728407
+   ],
+   "expectFinal6": 123728407,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_49",
+   "stake6": 516489224,
+   "openFeeBps": 100,
+   "bankBps": 2500,
+   "settleFeeBps": 14,
+   "lot8": 1000000,
+   "maxLegValue6": 994662533,
+   "px8": [
+    10720523,
+    25367462,
+    32751907
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    9665,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    460980000000,
+    392101000000,
+    303696000000
+   ],
+   "expectRest6": [
+    17129662,
+    1811,
+    218
+   ],
+   "expectPayout6": [
+    4603346280,
+    3915520586,
+    3032708256
+   ],
+   "expectValue6": [
+    4620475942,
+    7541335806,
+    9579381747
+   ],
+   "expectFinal6": 9579381747,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_50",
+   "stake6": 794153388,
+   "openFeeBps": 100,
+   "bankBps": 2500,
+   "settleFeeBps": 7,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    71120967,
+    52769397
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    8622,
+    10000
+   ],
+   "expectShares8": [
+    95300000000,
+    150700000000
+   ],
+   "expectRest6": [
+    108429039,
+    336642
+   ],
+   "expectPayout6": [
+    952332900,
+    0
+   ],
+   "expectValue6": [
+    1060761939,
+    265527126
+   ],
+   "expectFinal6": 265527126,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_51",
+   "stake6": 228992054,
+   "openFeeBps": 200,
+   "bankBps": 5000,
+   "settleFeeBps": 14,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    49477291,
+    78719459,
+    58630862,
+    37260333
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    50000000,
+    0
+   ],
+   "fillBps": [
+    5585,
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    25300000000,
+    22300000000,
+    19000000000,
+    12700000000
+   ],
+   "expectRest6": [
+    99234666,
+    395839,
+    143182,
+    184468
+   ],
+   "expectPayout6": [
+    252645800,
+    222687800,
+    94867000,
+    0
+   ],
+   "expectValue6": [
+    351880466,
+    399023872,
+    382492234,
+    335171611
+   ],
+   "expectFinal6": 335171611,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_52",
+   "stake6": 909773121,
+   "openFeeBps": 0,
+   "bankBps": 5000,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    81570478
+   ],
+   "sf8": [
+    0
+   ],
+   "fillBps": [
+    10000
+   ],
+   "expectShares8": [
+    111532000000
+   ],
+   "expectRest6": [
+    1265
+   ],
+   "expectPayout6": [
+    0
+   ],
+   "expectValue6": [
+    1265
+   ],
+   "expectFinal6": 1265,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_53",
+   "stake6": 77934689,
+   "openFeeBps": 100,
+   "bankBps": 2500,
+   "settleFeeBps": 14,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    34991276,
+    38117212,
+    46053855,
+    31753043,
+    13333047
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000,
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    7445,
+    10000,
+    10000,
+    8563
+   ],
+   "expectShares8": [
+    22000000000,
+    32200000000,
+    59200000000,
+    139600000000,
+    671500000000
+   ],
+   "expectRest6": [
+    174535,
+    42162479,
+    144938,
+    214623,
+    150381061
+   ],
+   "expectPayout6": [
+    219692000,
+    321549200,
+    591171200,
+    1394045600,
+    6705599000
+   ],
+   "expectValue6": [
+    219866535,
+    418678312,
+    737210690,
+    1687983809,
+    7498268702
+   ],
+   "expectFinal6": 7498268702,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_54",
+   "stake6": 795758340,
+   "openFeeBps": 200,
+   "bankBps": 5000,
+   "settleFeeBps": 7,
+   "lot8": 100000000,
+   "maxLegValue6": 653565214,
+   "px8": [
+    15139659,
+    56993318
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    431600000000,
+    114600000000
+   ],
+   "expectRest6": [
+    137531,
+    421789
+   ],
+   "expectPayout6": [
+    4312978800,
+    0
+   ],
+   "expectValue6": [
+    4439394291,
+    3786250866
+   ],
+   "expectFinal6": 3786250866,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_55",
+   "stake6": 628023121,
+   "openFeeBps": 50,
+   "bankBps": 2500,
+   "settleFeeBps": 0,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    38920126
+   ],
+   "sf8": [
+    0
+   ],
+   "fillBps": [
+    10000
+   ],
+   "expectShares8": [
+    160500000000
+   ],
+   "expectRest6": [
+    214983
+   ],
+   "expectPayout6": [
+    0
+   ],
+   "expectValue6": [
+    214983
+   ],
+   "expectFinal6": 214983,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_56",
+   "stake6": 234533432,
+   "openFeeBps": 200,
+   "bankBps": 0,
+   "settleFeeBps": 14,
+   "lot8": 100000000,
+   "maxLegValue6": 176958752,
+   "px8": [
+    13227741,
+    61144304
+   ],
+   "sf8": [
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    133700000000,
+    28900000000
+   ],
+   "expectRest6": [
+    103854,
+    251713
+   ],
+   "expectPayout6": [
+    1335128200,
+    288595400
+   ],
+   "expectValue6": [
+    1388116066,
+    1500004427
+   ],
+   "expectFinal6": 1500004427,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_57",
+   "stake6": 733986214,
+   "openFeeBps": 100,
+   "bankBps": 0,
+   "settleFeeBps": 14,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    18462572,
+    35787532,
+    75699373
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    393578000000,
+    1098223000000,
+    1448738000000
+   ],
+   "expectRest6": [
+    135,
+    967,
+    20
+   ],
+   "expectPayout6": [
+    3930269908,
+    10966854878,
+    14467097668
+   ],
+   "expectValue6": [
+    3930270043,
+    10966855845,
+    14467097688
+   ],
+   "expectFinal6": 14467097688,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_58",
+   "stake6": 308163101,
+   "openFeeBps": 100,
+   "bankBps": 0,
+   "settleFeeBps": 7,
+   "lot8": 100000000,
+   "maxLegValue6": 884788853,
+   "px8": [
+    26641395,
+    22517735,
+    36336670,
+    80032814
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    7163,
+    10000
+   ],
+   "expectShares8": [
+    114500000000,
+    392900000000,
+    174400000000,
+    110500000000
+   ],
+   "expectRest6": [
+    37497,
+    67044,
+    251077328,
+    426258
+   ],
+   "expectPayout6": [
+    1144198500,
+    3926249700,
+    1742779200,
+    1104226500
+   ],
+   "expectValue6": [
+    1144235997,
+    4185763888,
+    5294831563,
+    5514695468
+   ],
+   "expectFinal6": 5514695468,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_59",
+   "stake6": 995251726,
+   "openFeeBps": 100,
+   "bankBps": 5000,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 467378663,
+   "px8": [
+    36743322,
+    57698803,
+    42162743,
+    64907777
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    9039,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    127200000000,
+    73218000000,
+    92093000000,
+    70892000000
+   ],
+   "expectRest6": [
+    3607,
+    44919567,
+    4171,
+    547
+   ],
+   "expectPayout6": [
+    1271109600,
+    731667474,
+    920285349,
+    708423756
+   ],
+   "expectValue6": [
+    1789033753,
+    2098242131,
+    2630238130,
+    2878517673
+   ],
+   "expectFinal6": 2878517673,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_60",
+   "stake6": 524076732,
+   "openFeeBps": 100,
+   "bankBps": 0,
+   "settleFeeBps": 0,
+   "lot8": 100000000,
+   "maxLegValue6": 388243709,
+   "px8": [
+    72709803,
+    28541010
+   ],
+   "sf8": [
+    100000000,
+    100000000
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    53300000000,
+    136000000000
+   ],
+   "expectRest6": [
+    700459,
+    85973
+   ],
+   "expectPayout6": [
+    533000000,
+    1360000000
+   ],
+   "expectValue6": [
+    664292715,
+    1636134979
+   ],
+   "expectFinal6": 1636134979,
+   "expectStatus": 1
+  },
+  {
+   "name": "ASSET_A_ASSET_B_61",
+   "stake6": 347976704,
+   "openFeeBps": 50,
+   "bankBps": 5000,
+   "settleFeeBps": 14,
+   "lot8": 100000000,
+   "maxLegValue6": 0,
+   "px8": [
+    20289009,
+    20566758
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    9621
+   ],
+   "expectShares8": [
+    170600000000,
+    398400000000
+   ],
+   "expectRest6": [
+    106327,
+    32479325
+   ],
+   "expectPayout6": [
+    1703611600,
+    0
+   ],
+   "expectValue6": [
+    1703717927,
+    884338288
+   ],
+   "expectFinal6": 884338288,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_62",
+   "stake6": 353381841,
+   "openFeeBps": 50,
+   "bankBps": 5000,
+   "settleFeeBps": 0,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    61966637,
+    39070612,
+    67383467
+   ],
+   "sf8": [
+    100000000,
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    56742000000,
+    72615000000,
+    53881000000
+   ],
+   "expectRest6": [
+    3840,
+    670,
+    6476
+   ],
+   "expectPayout6": [
+    567420000,
+    726150000,
+    0
+   ],
+   "expectValue6": [
+    567423840,
+    1009862590,
+    646793731
+   ],
+   "expectFinal6": 646793731,
+   "expectStatus": 2
+  },
+  {
+   "name": "ASSET_A_ASSET_B_63",
+   "stake6": 998690718,
+   "openFeeBps": 100,
+   "bankBps": 5000,
+   "settleFeeBps": 7,
+   "lot8": 1000000,
+   "maxLegValue6": 0,
+   "px8": [
+    49300152,
+    21900727
+   ],
+   "sf8": [
+    100000000,
+    0
+   ],
+   "fillBps": [
+    10000,
+    10000
+   ],
+   "expectShares8": [
+    200547000000,
+    457535000000
+   ],
+   "expectRest6": [
+    4052,
+    199
+   ],
+   "expectPayout6": [
+    2004066171,
+    0
+   ],
+   "expectValue6": [
+    2004070223,
+    1002035310
+   ],
+   "expectFinal6": 1002035310,
+   "expectStatus": 2
+  }
+ ]
+}

@@ -1,0 +1,81 @@
+# Your streak's HyperCore account
+
+Your streak's money never sits in a shared pot. Each streak has its own account on HyperCore, and anyone can look it up.
+
+## One account per streak
+
+When a streak opens, it gets its own HyperCore account. The account belongs to a small contract on HyperEVM called a `StreakAccount`. It is a clone: a lightweight copy of one template contract, so every streak account runs the same code. On Hyperliquid, an address on HyperEVM is also an address on HyperCore, so the clone's address is the streak's HyperCore account.
+
+Your stake, less the 1% fee, goes from HyperEVM onto this account through Circle's USDC deposit contract. From then on, the streak's money is always on this account, either as shares of the current leg or as USDC, until it is paid out.
+
+## No one holds a key
+
+The account has no private key. No person can sign for it, and that includes the Kyma team. The only way to act on it is through CoreWriter, the HyperEVM system contract that passes actions to HyperCore, called by the `StreakAccount` contract itself.
+
+That contract takes orders only from `KymaVault`, and it can do only four things:
+
+1. Deposit USDC from HyperEVM into its own HyperCore account.
+2. Buy outcome shares with IOC buy orders. It can trade outcome markets only, and it can only buy.
+3. Send USDC from its HyperCore account back to its own address on HyperEVM, through the system address `0x2000000000000000000000000000000000000000`.
+4. Hand its USDC on HyperEVM to `KymaVault`, which sends the payout to Elysium.
+
+There is nothing else in its code. It cannot sell, and it cannot send money to any other address.
+
+## Find your streak's address
+
+In the app, open My streaks and expand a streak. The HyperCore account row shows the address, with a copy button and a View on explorer link.
+
+The address is also stored in your streak token on Elysium, and buyers see it on every listing in the Kyma market.
+
+## Look it up in the explorer
+
+Open this link with the account address in place of the brackets:
+
+`https://app.hyperliquid.xyz/explorer/address/<account address>`
+
+You do not need a wallet or an account to do this. Anyone can check any streak.
+
+## What you will see
+
+- **USDC.** Money that is not in a market right now: banked money, leftovers from buying, any part of a leg that did not fill, or a payout that is about to leave.
+- **Outcome tokens named `+<encoding>`.** These are the shares of the current leg, for example `+10`.
+- **The account's history.** Deposits, order fills, settlements and transfers.
+
+HyperCore shows USDC with 8 decimal places. USDC on HyperEVM and Elysium has 6, so payouts are rounded down to 6 decimals when they leave HyperCore.
+
+What the balances look like at each stage:
+
+| Streak status | What the account holds |
+|---|---|
+| Pending | USDC only |
+| Rolling | USDC going down and shares going up, as slices fill |
+| Live | Shares of the current leg, plus any banked or leftover USDC |
+| Just settled, hit | No shares. USDC up by the payout. |
+| Just settled, miss | No shares. USDC unchanged. |
+| Paid | Empty, apart from dust under 0.000001 USDC |
+
+## Reading a token name
+
+The number after `+` is the encoding of a market side:
+
+```
+encoding = 10 × outcome + side
+```
+
+- The last digit is the side: 0 for Yes (Up), 1 for No (Down).
+- The digits before it are the outcome id, the number of the market.
+
+| Token | Outcome id | Side | In Kyma |
+|---|---|---|---|
+| `+10` | 1 | 0 | Up |
+| `+11` | 1 | 1 | Down |
+
+These rows show the format only. Real daily markets have their own outcome ids, and a new one every day. The outcome id matches the market listed for that leg in the app and in Hyperliquid's own market list. When an order is placed, the asset id is 100,000,000 plus the encoding.
+
+## Reused accounts
+
+Opening a brand new HyperCore account costs 1 USDC, so Kyma keeps a pool of accounts. When a streak is paid out and its account is empty, with no shares and no USDC left beyond dust, the account goes back to the pool. A later streak may use it.
+
+That means the explorer history of an account can include earlier streaks. The legs and dates in the app tell you which entries belong to yours. When a new account is needed, Kyma pays the 1 USDC activation from its fees, not from your stake.
+
+Next: [Tokens on Elysium and the market](/docs/tokens-and-market)

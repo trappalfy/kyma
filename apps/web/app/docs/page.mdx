@@ -1,0 +1,56 @@
+# Overview
+
+Kyma chains Hyperliquid's daily outcome markets into one streak. You pick your calls, stake once, and every win rolls into the next call.
+
+## What Kyma is
+
+Every day, Hyperliquid runs four simple markets, one each on BTC, ETH, HYPE and SOL. Each asks one question: will the price be at or above where it started, at 06:00 UTC tomorrow? These are HIP-4 outcome markets. They trade on HyperCore, Hyperliquid's own trading layer, and HyperCore settles them by itself.
+
+A streak is one stake that rides through two to five of these calls, one per day. Each call is a leg. If a leg hits, its payout buys the next leg. If a leg misses, the streak is over.
+
+Kyma is not a house. It never takes the other side of your call and it does not pool money into a shared pot. Every leg is bought from real traders on Hyperliquid's order books, at the market price. Your streak's money sits on its own HyperCore account. No one holds a key to that account, and anyone can look it up.
+
+## How a streak works
+
+1. **Pick your calls.** Up to five daily markets on BTC, ETH, HYPE or SOL. Up or down, one a day. A streak needs at least two legs.
+2. **Stake once.** Your first call is bought right away on Hyperliquid's order books.
+3. **Hit, and it rolls.** When a call settles your way, the whole payout buys the next one at the 06:00 UTC roll. If you turned on Bank, a set share of each win is kept aside instead of riding.
+4. **Miss, and it's over.** The shares of that call settle at zero. Anything you banked along the way is still yours.
+
+As a rough picture: five legs that each cost exactly 0.50 USDC per share would turn a stake into about 31 times its size, after Kyma's fee and HyperCore's settlement fee. Real prices are rarely exactly 0.50, and the spread makes the result smaller.
+
+## Where things live
+
+Kyma runs across three layers of the Hyperliquid world. Each one does one job.
+
+| Layer | Network | What lives there |
+|---|---|---|
+| Money and trading | HyperCore | The order books of the daily markets. Your streak's shares and USDC, on the streak's own account. |
+| Contracts | HyperEVM (chain id 999) | `KymaVault`, which opens streaks and runs every step. One `StreakAccount` contract per streak, which controls that streak's HyperCore account. `OutcomeRegistry`, the list of each day's markets. |
+| Your token and the market | Elysium (chain id 99901) | Your streak as a token you can hold or sell, a copy of its state, payouts in USDC, and the Kyma market. |
+
+HyperEVM is the smart contract chain that runs next to HyperCore. Elysium is a separate chain built for Hyperliquid by Kinetiq. It settles to HyperEVM and uses HYPE for gas. All amounts in Kyma are in USDC.
+
+## What it costs
+
+You pay 1% of your stake when you open. HyperCore takes a small fee when a leg settles with a payout, about 0.14%. Network fees apply, plus Relay's fee if you pay from Elysium. The full list is on [Fees](/docs/fees).
+
+## What you can lose
+
+A streak can lose the whole stake. What you bank is kept. There has been no external audit of Kyma's contracts, and Kyma starts with low limits: at most 50 USDC per streak and 1,000 USDC in total at first. Read [Risks](/docs/risks) before you stake.
+
+## Where to start
+
+- New to outcome markets or crypto wallets? Start with the [beginner guide](/learn).
+- [Streaks and legs](/docs/streaks-and-legs): statuses, the formulas and a worked example.
+- [The daily markets](/docs/daily-markets): what you are betting on and how it settles.
+- [Buying a leg](/docs/buying-a-leg): the roll window, slices and price limits.
+- [Bank](/docs/bank): how to keep part of every win.
+- [Fees](/docs/fees): every fee, who takes it and when.
+- [Your streak's HyperCore account](/docs/hypercore-account): how to check your streak's money yourself.
+- [Tokens on Elysium and the market](/docs/tokens-and-market): holding, selling and buying streaks.
+- [Payouts and moving money](/docs/payouts): Redeem, Relay and the canonical bridge.
+- [The keeper and the market registry](/docs/keeper-and-registry): what you trust and how to check it.
+- [Risks](/docs/risks) and the [Glossary](/docs/glossary).
+
+Next: [Streaks and legs](/docs/streaks-and-legs)

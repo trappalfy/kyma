@@ -1,0 +1,100 @@
+# The keeper and the market registry
+
+Kyma runs a program called the keeper that sends the daily transactions. This page says exactly what you trust it with, how that is checked, and what no one at Kyma can do.
+
+## What the keeper does
+
+The keeper is a program run by Kyma. Each day it:
+
+- writes today's market for each asset into the market registry,
+- settles every streak's leg after 06:00 UTC,
+- buys the next legs in slices during the roll window, and confirms each fill in a later block,
+- buys leg 1 for new streaks,
+- sends state updates and payouts to Elysium in batches,
+- watches every message sent to Elysium and runs it again if it did not go through.
+
+The keeper's key holds only HYPE to pay for gas. It holds no user money.
+
+## A day at 06:00 UTC
+
+1. The daily markets settle on HyperCore and new ones appear in Hyperliquid's market list (`outcomeMeta`).
+2. The keeper writes the new markets into `OutcomeRegistry` on HyperEVM.
+3. It settles yesterday's legs for every streak.
+4. Over the next 60 minutes it buys the next legs in slices and confirms each fill.
+5. It sends the updated state of every streak to Elysium, and payouts for every streak that ended.
+
+## The one thing you trust it with
+
+Each day brings a new market, with a new id, for every asset. Someone has to tell the contracts which market is today's BTC market, which is today's ETH market, and so on. The keeper does this. It writes, for each asset, the market id and its expiry into `OutcomeRegistry`. Legs are then bought on the market the registry names.
+
+This is the one point where Kyma asks for trust. Everything else is checked by the contracts.
+
+## Checks on chain
+
+`OutcomeRegistry` accepts an entry only if all of these hold:
+
+- It comes from the keeper's registry key. No other key can write.
+- It is written inside the roll window, between 06:00 and 07:00 UTC on the day the market was created.
+- The market's expiry is at 06:00 UTC.
+- The expiry is later than the previous entry for that asset.
+- The market id has never been used before.
+- The registry is not frozen.
+
+## What the checks cannot catch
+
+A wrong market could still pass every check. For example, a market on another asset, or a different market that also expires at 06:00 UTC. The contracts cannot tell that apart from the right one. That gap is why the registry is watched from outside.
+
+## How it is checked
+
+- **The indexer compares.** Kyma's indexer compares every registry entry with Hyperliquid's own market list, `outcomeMeta`, and sends an alert if they differ.
+- **The admin can freeze.** The admin multisig can freeze the registry. A frozen registry accepts no new entries until it is unfrozen, so no leg can be bought on a new market in the meantime.
+- **It is public.** Every entry is an event on HyperEVM. You can check it yourself: read the entry for a day and an asset with `marketOf(day, asset)`, where the day is the expiry time in seconds divided by 86,400, and compare it with `outcomeMeta` from Hyperliquid's public Info API.
+
+## Everything else is open to anyone
+
+Every other step is a public function. Anyone can call it, and the contract checks the rules each time. The keeper has no power here that any other caller does not have.
+
+| Function | What it does | What the contract checks |
+|---|---|---|
+| `enterLeg` | Sends one slice of a leg's buy order | The roll window (or, for leg 1, at least 30 minutes before expiry), slice timing, the price limit from the on-chain best ask, the price bounds, each slice only once |
+| `confirmLeg` | Records shares and price from the account's balances | At least one slice was sent, in an earlier block |
+| `markOutOfBounds` | Moves a streak that could not buy to Closing | The window has ended with nothing filled |
+| `settleLeg` | Reads the leg's result after expiry | HyperCore has settled the shares |
+| `payout` | Sends finished streaks' USDC to Elysium | The streak has ended |
+| `pushUpdates` | Sends the state of streaks to Elysium | Nothing to check: it only copies the state the contract already holds |
+
+If the keeper stopped, anyone could call these and streaks would keep moving.
+
+## What the admin can and cannot do
+
+The admin is a multisig, a wallet that needs several signers to agree. It can:
+
+- pause new streaks,
+- pause everything except settlements and payouts, which keep running,
+- choose which assets are allowed,
+- change parameters, only within hard limits written into the contract: open fee at most 2%, price slippage at most 5%, maximum leg price at most 0.95, minimum leg price at least 0.01, roll window at most 180 minutes, at most 24 slices,
+- set the gas settings for messages to Elysium,
+- freeze the registry, and set which key may write it,
+- send the fees Kyma has collected to Kyma's treasury, and nothing beyond those fees.
+
+The admin cannot move streak money. No contract has a function that would let it. The contracts have no upgrade proxy, so their code cannot be swapped for new code after deployment.
+
+## The only routes money can take
+
+USDC in a streak can move only along these routes:
+
+1. Your USDC, from your wallet or from Relay, goes to `KymaVault` on HyperEVM. The 1% fee stays in `KymaVault` as collected fees.
+2. `KymaVault` passes the rest to the streak's `StreakAccount`, which deposits it into its own HyperCore account.
+3. On HyperCore, the account buys outcome shares with IOC buy orders. HyperCore settles them back into USDC on the same account.
+4. When the streak ends, the account sends its USDC from HyperCore to its own address on HyperEVM, through the system address `0x2000000000000000000000000000000000000000`.
+5. The `StreakAccount` hands that USDC to `KymaVault`.
+6. `KymaVault` sends it through the canonical bridge to `KymaStreaks` on Elysium. The bridge and `KymaStreaks` addresses are fixed at setup and cannot change.
+7. `KymaStreaks` pays it to the token's holder on Redeem.
+
+Collected fees follow two routes only: to Kyma's treasury, or to pay the 1 USDC activation of a new streak account. Nothing else in the code moves USDC.
+
+## The gas tank
+
+Messages from HyperEVM to Elysium cost gas in HYPE. `KymaVault` pays for them from its own balance, the gas tank. If the tank falls below a set minimum, new streaks are paused by themselves until it is topped up. Anyone can top it up by sending HYPE to `KymaVault`.
+
+Next: [Risks](/docs/risks)

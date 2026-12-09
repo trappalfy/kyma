@@ -1,0 +1,78 @@
+# Payouts and moving money
+
+How money gets into a streak, how the payout reaches you, and how long each route takes.
+
+## Two directions, two speeds
+
+Elysium is built on top of HyperEVM, and the canonical bridge between them, the chains' own official bridge, is not equally fast both ways.
+
+| Direction | What moves | Time |
+|---|---|---|
+| HyperEVM to Elysium | Messages and USDC | About a minute |
+| Elysium to HyperEVM | Withdrawals of USDC | About 24 hours |
+
+The slow direction waits for a challenge period of about 24 hours before a withdrawal is final. That window gives anyone time to dispute a wrong result, and it is how this kind of chain stays secure.
+
+So Kyma never waits on the slow direction. Money going into a streak either starts on HyperEVM or travels with Relay, a fast bridge. Payouts travel the fast direction, from HyperEVM to Elysium.
+
+## Opening a streak
+
+There are two ways to pay.
+
+### From Elysium, through Relay
+
+This is the main way. You sign one transaction on Elysium. Relay delivers your USDC on HyperEVM and, in the same step, calls `KymaVault` to open your streak. The app shows each stage:
+
+1. "Paying from Elysium..."
+2. "Funds arrived on HyperEVM"
+3. "Buying leg 1..."
+4. "Your streak token is on its way to Elysium"
+5. "Live"
+
+You pay Relay's fee, shown from the live quote before you sign, and gas on Elysium.
+
+### Directly on HyperEVM
+
+You pay with USDC on HyperEVM from your own wallet and choose the Elysium address that gets the token. There is no Relay fee. This is also the backup if Relay is not available. In that case the app says: "Relay can't take this payment right now. You can pay on HyperEVM instead."
+
+### What happens next
+
+Either way, `KymaVault` checks the limits, takes the 1% fee, gives the streak its own account, and moves the money onto HyperCore. It then sends a message to Elysium to mint your token, which arrives in about a minute. The keeper buys leg 1.
+
+## How a payout travels
+
+1. **The streak ends.** It is Won, Busted or Closed.
+2. **Off HyperCore.** The streak's account sends its USDC from HyperCore to its own address on HyperEVM. The amount is rounded down to 6 decimals.
+3. **To Elysium.** In a later block, `KymaVault` sends the USDC through the canonical bridge to the `KymaStreaks` contract on Elysium. Separately, it sends a message with your payout amount. The status becomes Paid. Both arrive in about a minute.
+4. **Redeem.** You collect the payout on Elysium.
+
+The keeper sends payouts in batches after the last leg settles. The payout call is open to anyone, so a payout does not depend on the keeper alone.
+
+## Redeem
+
+Only the token's holder can redeem. Redeem burns the token and sends the USDC to your wallet on Elysium.
+
+Sometimes the message about your payout arrives before the USDC itself. Then the button shows "Payout on its way". Try again in a minute. If you try too early, the app says: "The payout is still on its way to Elysium. Try again in a minute."
+
+## Moving money after the payout
+
+Your payout is USDC on Elysium. From there:
+
+- **Keep it on Elysium.** Use it there, or open another streak.
+- **Relay.** The fast option. The app offers Move to HyperCore right after a payout, and Relay can also take USDC to HyperEVM. You pay Relay's fee from the live quote.
+- **The canonical bridge.** No Relay fee, but a withdrawal from Elysium to HyperEVM takes about 24 hours. After that, you finish it with a claim transaction on HyperEVM.
+
+## Messages that retry
+
+Messages from HyperEVM to Elysium are retryable tickets. A ticket normally runs by itself when it arrives. If it does not, for example during a spike in gas prices, it can be run again later. A ticket stays valid for 7 days. The keeper watches every ticket Kyma sends and runs it again if needed.
+
+## USDC addresses
+
+| Network | USDC contract |
+|---|---|
+| HyperEVM (chain id 999) | `0xb88339CB7199b77E23DB6E890353E22632Ba630f` |
+| Elysium (chain id 99901) | `0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65` |
+
+Elysium has fake tokens with names that look like USDC. Check the address, never just the symbol. Kyma uses only the addresses on Kinetiq's official contract addresses page.
+
+Next: [The keeper and the market registry](/docs/keeper-and-registry)

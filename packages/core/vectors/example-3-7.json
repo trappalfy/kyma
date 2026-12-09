@@ -1,0 +1,69 @@
+{
+  "source": "KYMA-BRIEF.md section 3.7. f = 1%, phi = 0.14%, lot 0.01 share, reused clone. Values in 1e-6 USDC; shares and prices in 1e-8.",
+  "cases": [
+    {
+      "name": "b0_all_hit",
+      "stake6": 100000000,
+      "openFeeBps": 100,
+      "bankBps": 0,
+      "settleFeeBps": 14,
+      "lot8": 1000000,
+      "px8": [52000000, 49000000, 55000000],
+      "sf8": [100000000, 100000000, 100000000],
+      "expectShares8": [19038000000, 38799000000, 70445000000],
+      "expectRest6": [2400, 768, 82],
+      "expectPayout6": [190113468, 387446814, 703463770],
+      "expectValue6": [190115868, 387447582, 703463852],
+      "expectFinal6": 703463852,
+      "expectStatus": 1
+    },
+    {
+      "name": "b0_miss_leg3",
+      "stake6": 100000000,
+      "openFeeBps": 100,
+      "bankBps": 0,
+      "settleFeeBps": 14,
+      "lot8": 1000000,
+      "px8": [52000000, 49000000, 55000000],
+      "sf8": [100000000, 100000000, 0],
+      "expectShares8": [19038000000, 38799000000, 70445000000],
+      "expectRest6": [2400, 768, 82],
+      "expectPayout6": [190113468, 387446814, 0],
+      "expectValue6": [190115868, 387447582, 82],
+      "expectFinal6": 82,
+      "expectStatus": 2
+    },
+    {
+      "name": "b50_all_hit",
+      "stake6": 100000000,
+      "openFeeBps": 100,
+      "bankBps": 5000,
+      "settleFeeBps": 14,
+      "lot8": 1000000,
+      "px8": [52000000, 49000000, 55000000],
+      "sf8": [100000000, 100000000, 100000000],
+      "expectShares8": [19038000000, 19399000000, 17611000000],
+      "expectRest6": [2400, 2834, 124],
+      "expectPayout6": [190113468, 193718414, 175863446],
+      "expectValue6": [190115868, 288779182, 367782128],
+      "expectFinal6": 367782128,
+      "expectStatus": 1
+    },
+    {
+      "name": "b50_miss_leg3",
+      "stake6": 100000000,
+      "openFeeBps": 100,
+      "bankBps": 5000,
+      "settleFeeBps": 14,
+      "lot8": 1000000,
+      "px8": [52000000, 49000000, 55000000],
+      "sf8": [100000000, 100000000, 0],
+      "expectShares8": [19038000000, 19399000000, 17611000000],
+      "expectRest6": [2400, 2834, 124],
+      "expectPayout6": [190113468, 193718414, 0],
+      "expectValue6": [190115868, 288779182, 191918682],
+      "expectFinal6": 191918682,
+      "expectStatus": 2
+    }
+  ]
+}

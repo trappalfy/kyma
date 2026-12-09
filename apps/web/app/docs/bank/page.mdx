@@ -1,0 +1,61 @@
+# Bank
+
+Bank lets you keep part of every win. Banked money stops riding, so a later miss cannot take it.
+
+## The three options
+
+You choose one when you open a streak:
+
+| Option | Share kept after each hit |
+|---|---|
+| Let it ride | 0%. Every win rolls into the next leg. |
+| Bank 25% | A quarter of each win is kept. |
+| Bank half | Half of each win is kept. |
+
+You cannot change it after the streak opens.
+
+## How it works
+
+After each leg that hits, except the last, the chosen share of the streak's value is set aside. The value here is the leg's payout plus any leftover USDC from buying it. The banked part stays on your streak's own HyperCore account as USDC. It is no longer in any market. The rest buys the next leg.
+
+After the last leg there is nothing left to ride, so nothing more is banked. Everything is paid out.
+
+In the notation of [Streaks and legs](/docs/streaks-and-legs):
+
+```
+B_i     = B_(i−1) + b × T_i     # after a hit on leg i, if i < N
+C_(i+1) = T_i − b × T_i         # what rides into the next leg
+```
+
+## When banked money is paid
+
+Banked money is paid out when the streak ends, together with everything else the streak holds. It is not paid out early.
+
+- If every leg hits, you get the last leg's payout plus everything banked.
+- If a leg misses, you get everything banked plus any leftover USDC from that leg.
+- If the streak closes early, you get everything it holds, banked money included.
+
+## An example
+
+The same three-leg streak as in the worked example on [Streaks and legs](/docs/streaks-and-legs): 100 USDC stake, BTC Up at 0.52, ETH Down at 0.49, HYPE Up at 0.55.
+
+| | Let it ride | Bank half |
+|---|---|---|
+| In play for leg 1 | 99.000000 | 99.000000 |
+| In play for leg 2 | 190.115868 | 95.057934 |
+| In play for leg 3 | 387.447582 | 96.860624 |
+| Banked before leg 3 | 0 | 191.918558 |
+| If all three hit | 703.463852 | 367.782128 |
+| If leg 3 misses | 0.000082 | 191.918682 |
+
+Let it ride has the higher ceiling, and a miss on leg 3 leaves only dust. Bank half pays about half as much if everything hits, but a miss on leg 3 still leaves almost twice the stake.
+
+## What Bank changes
+
+Bank changes only your risk and your ceiling. Kyma's fee is the same 1% of the stake whichever option you pick.
+
+## Automatic banking above the leg cap
+
+One leg can carry at most 25,000 USDC. If a streak's money for the next leg is above that, the extra goes to Bank by itself, whatever option you chose. It is paid out at the end like any banked money. See [Buying a leg](/docs/buying-a-leg).
+
+Next: [Fees](/docs/fees)

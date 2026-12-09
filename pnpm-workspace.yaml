@@ -1,0 +1,14 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+allowBuilds:
+  esbuild: true
+  sharp: true
+  "@parcel/watcher": true
+  unrs-resolver: true
+  bufferutil: true
+  utf-8-validate: true
+  keccak: true
+  secp256k1: true
+minimumReleaseAgeExclude:
+  - ws@8.23.2

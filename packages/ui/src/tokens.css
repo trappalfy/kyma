@@ -1,0 +1,16 @@
+/* Kyma design tokens (brief §9.2). Imported by apps that do not use Tailwind. */
+:root {
+  --cy: #06eef0;
+  --cy-press: #00d2d4;
+  --ink: #0a0a0b;
+  --ink-2: #151718;
+  --line: rgba(10, 10, 11, 0.42);
+  --line-soft: rgba(10, 10, 11, 0.14);
+  --line-ink: rgba(6, 238, 240, 0.28);
+  --foam: #f1fffe;
+  --foam-2: #ddf3ef;
+  --sea: #12737d;
+  --deep: #055a68;
+  --mute: rgba(10, 10, 11, 0.56);
+  --miss: #ff4d2e;
+}

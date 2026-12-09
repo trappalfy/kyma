@@ -1,0 +1,81 @@
+# Buying a leg
+
+Every leg is bought on HyperCore's real order books. This page explains when legs are bought, how the price limit works, and what happens when a book is thin.
+
+## When legs are bought
+
+- **Leg 1** is bought right after your streak opens, on today's market, at its current price. This only happens if at least 30 minutes remain before that market expires at 06:00 UTC. If less time is left, leg 1 waits for the next roll and is bought on the new day's market. Until then the streak shows Pending.
+- **Legs 2 to 5** are bought in the roll window, right after the previous leg settles at 06:00 UTC.
+
+Leg 1 follows the same price rules as every other leg.
+
+## The roll window
+
+The roll window starts at 06:00 UTC, when the daily markets settle and the new ones open. It lasts 60 minutes. In that hour:
+
+1. HyperCore settles yesterday's markets and lists today's.
+2. The keeper writes today's market for each asset into the market registry. See [The keeper and the market registry](/docs/keeper-and-registry).
+3. Each streak's last leg is settled. Streaks that hit move on.
+4. The next legs are bought, in slices.
+
+During the window the app shows "Rolling into today's markets" with the time left.
+
+## Slices
+
+Every streak rolls at the same moment, into markets that have just opened. The books can be thin. So Kyma does not buy a leg in one go. It splits the leg's money into 6 slices and spreads them across the window.
+
+Counting from 0, slice number k can go out no earlier than 06:00 UTC plus k times 10 minutes. So the first slice can go at 06:00 and the sixth at 06:50. Each slice is sent only once.
+
+## The price limit
+
+Each slice is a buy order with a limit price. The limit is set by the contract, not by whoever sends the transaction:
+
+```
+limit price = best ask × (1 + 1.5%), but never above 0.85
+no order if the best ask is above 0.85, below 0.10, or missing
+```
+
+The contract on HyperEVM reads the best ask itself, straight from HyperCore, through a read precompile. A read precompile is a built-in HyperEVM contract that returns live HyperCore data, here the best bid and ask of the outcome market. Because the contract reads the price on its own, the caller cannot set a worse limit. The limit is rounded down to five significant figures, the price format HyperCore accepts.
+
+Two examples:
+
+- The best ask for BTC Up is 0.52. The limit is 0.52 × 1.015 = 0.5278.
+- The best ask is 0.84. 0.84 × 1.015 = 0.8526, so the limit is capped at 0.85.
+
+## How the order runs
+
+The order is an IOC buy: immediate or cancel. It fills what it can, at or below the limit, and the rest is cancelled at once. Nothing is left resting in the book.
+
+The order is sent through CoreWriter, a system contract on HyperEVM that passes actions to HyperCore. HyperCore runs the order a few seconds later. The size of each order is the slice's money divided by the limit price, rounded down to the lot. On mainnet the outcome books currently trade whole shares.
+
+## Confirming the fill
+
+Because the order runs a few seconds after it is sent, its result is only visible in a later block. So a second call, `confirmLeg`, comes after it. The contract reads the streak account's balances, both USDC and shares, and records:
+
+- how many shares were bought,
+- how much USDC they cost,
+- the average price, which is the cost divided by the shares.
+
+The average price can be lower than the limit, since the order takes the best offers first.
+
+## Partial fills
+
+Money that does not fill stays on the streak's account as USDC. It is part of the leftover `r_i` and rides along with the streak. If the leg hits, it is added to the payout and goes into the next leg. If the leg misses, it is paid out with anything banked.
+
+If less than 50% of the leg's money has been spent by the end of the window, the streak goes to Closing. The shares it did buy play out this leg. After the market settles, everything the streak holds is paid out.
+
+## Price out of bounds
+
+If the best ask stays above 0.85 or below 0.10 for the whole window, nothing is bought. The streak goes to Closing and pays out its current value: the USDC it holds plus anything banked.
+
+You see these bounds before you open. If a call is too expensive right now, the builder tells you, for example: "BTC Up costs more than 0.85 right now. Pick another call or wait for the next roll."
+
+## The leg size cap
+
+One leg can carry at most 25,000 USDC. If a streak's money for the next leg is more than that, the extra goes to Bank by itself and stops riding. This keeps a single streak from buying deep into a thin book. See [Bank](/docs/bank).
+
+## Who sends these calls
+
+The keeper sends these calls every day. But buying a slice, confirming a fill and settling a leg are open to anyone. The contract checks the rules each time: the window, the slice timing, the price limit and the bounds. See [The keeper and the market registry](/docs/keeper-and-registry).
+
+Next: [Bank](/docs/bank)

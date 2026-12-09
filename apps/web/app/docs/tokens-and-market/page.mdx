@@ -1,0 +1,90 @@
+# Tokens on Elysium and the market
+
+Every streak is a token on Elysium. Hold it to the payout, or list it on the Kyma market and let someone else ride the rest.
+
+## Your streak is a token
+
+Each streak is an ERC-721 token, the standard format for unique tokens, named Kyma Streak (symbol `KYMA-S`). It lives on Elysium, a chain built for Hyperliquid by Kinetiq (chain id 99901, gas in HYPE).
+
+The token is minted to the Elysium address you chose, about a minute after your streak opens on HyperEVM. Its token id is the streak's number.
+
+Whoever holds the token when the streak ends gets the payout. If you sell or send the token, the payout goes with it.
+
+## The image
+
+The token's image is drawn on chain by a Kyma contract. There is no outside server and no file that can go missing.
+
+It is the Kyma mark: five shapes, and each shape is one leg, from leg 1 at the top to leg 5 at the bottom.
+
+- **Hit:** the shape is filled black.
+- **The live leg:** the shape fills with water. The water level shows how much of that leg's day has passed.
+- **Future legs:** an outline.
+- **A missed leg:** a red outline.
+- **Unused shapes:** a streak with fewer than five legs shows the extra shapes faded.
+
+The background is cyan. A line at the bottom reads `KYMA · STREAK #<id> · <M>×`, with the streak's number and its multiplier to two decimals.
+
+## The mirror
+
+The token keeps a copy of the streak's state, a mirror:
+
+- the legs, their markets and expiry times,
+- each leg's result, price and shares,
+- the current value and the banked amount,
+- the status,
+- the address of the streak's HyperCore account.
+
+After every step, `KymaVault` on HyperEVM sends a batch of updates to Elysium. Each update arrives in about a minute. Updates carry a number and only a newer one is applied, so a repeated message changes nothing.
+
+The mirror is a copy. The money and the source of truth stay on HyperCore and on HyperEVM. If Elysium is slow or stops for a while, the image and the mirror can fall behind, but the money is not affected. You can always check the real balances on [your streak's HyperCore account](/docs/hypercore-account).
+
+## The Kyma market
+
+The Kyma market on Elysium lets you sell a streak before it ends, or buy one that is already running.
+
+- **List.** Set a fixed price in USDC and an end time for the listing. The token stays in your wallet until it sells. You approve the market to move it when a buyer pays.
+- **Buy.** Pay the listed price in USDC on Elysium. The token moves to you, and with it the right to the payout.
+- **Cancel.** Take a listing down at any time.
+
+When a listing sells, the seller pays 0.5% of the price to Kyma. The buyer pays the listed price and gas.
+
+You cannot list a streak that is Busted or Redeemed.
+
+## What buyers see
+
+Each listing shows, from the mirror:
+
+- the legs and their results so far,
+- the current leg and its market,
+- how many shares the streak's account holds,
+- the banked amount,
+- the HyperCore account address,
+- how many legs are left.
+
+It also shows:
+
+- **Value, est.** The current value, priced from HyperCore's live order book. It is an estimate.
+- **Implied multiplier.** What you would get if every remaining leg hits, divided by the listing price. Also an estimate.
+
+## Buyer protection
+
+A listing becomes invalid on its own if:
+
+- the token changes owner,
+- the streak's state changes, for example a leg settles or a new leg is bought,
+- the listing's end time passes,
+- the streak becomes Busted or Redeemed.
+
+When you buy, your transaction carries the update number of the state you were looking at. If the streak changed since then, the purchase fails and you pay nothing except gas. The app says: "This listing changed since you opened it. Check the new state and try again."
+
+Streaks change state at least once a day, at the 06:00 UTC roll. A seller whose listing was reset by an update needs to list again.
+
+## Other marketplaces
+
+The token is a standard ERC-721, so other marketplaces on Elysium can show it too. The protection above is part of the Kyma market. If you trade a streak anywhere else, check its current state on its HyperCore account first.
+
+## Getting out early
+
+In this version, the way out before the end is to sell your token on the market. Kyma does not sell a leg's shares back into the order book for you.
+
+Next: [Payouts and moving money](/docs/payouts)

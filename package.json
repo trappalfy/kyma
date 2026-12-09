@@ -1,0 +1,23 @@
+{
+  "name": "kyma",
+  "private": true,
+  "packageManager": "pnpm@12.14.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "check:mainnet-only": "node scripts/check-mainnet-only.mjs",
+    "check:copy": "node scripts/check-copy.mjs",
+    "abis": "node scripts/gen-abis.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "turbo": "2.11.14",
+    "typescript": "5.9.3"
+  }
+}

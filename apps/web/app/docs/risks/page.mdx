@@ -1,0 +1,81 @@
+# Risks
+
+Read this before you stake. Kyma is software. Outcome markets carry risk, including the loss of your whole stake. Nothing here is financial advice.
+
+## You can lose your whole stake
+
+A streak ends the moment any leg misses. The shares of that leg settle at zero. You get back only what you banked and any small leftover USDC. With Let it ride, that is close to nothing.
+
+Every leg is a real bet on a real market. A long streak needs every call to be right.
+
+## Prices differ from estimates
+
+Before you open, legs 2 to 5 are priced at an estimate. The real price of each leg is whatever the market asks at the 06:00 UTC roll on the day it starts. It can be higher than the estimate, which means a smaller payout. Every number marked est. can turn out different.
+
+Shares are bought in whole lots, which on mainnet means whole shares. The leftover after each purchase stays with the streak, but it does not buy anything in that leg.
+
+## Thin books at the roll
+
+Every streak rolls at the same moment, into markets that have just opened. The books can be thin. Kyma buys in 6 slices over 60 minutes, within a price limit, but:
+
+- a leg can fill only in part, so less of your money rides on that leg,
+- if less than 50% fills, the streak goes to Closing and pays out after that leg settles,
+- if the price stays above 0.85 or below 0.10 for the whole window, nothing is bought and the streak closes.
+
+A streak that closes early does not reach the payout you were aiming for. See [Buying a leg](/docs/buying-a-leg).
+
+## Trust in the keeper and the registry
+
+The keeper writes which market is today's market for each asset. The contracts check the timing, the expiry and that a market id is not reused, and Kyma's indexer compares every entry with Hyperliquid's market list. Still, a wrong entry is possible, and until it is caught a leg could be bought on the wrong market. See [The keeper and the market registry](/docs/keeper-and-registry).
+
+## HIP-4 is new
+
+HIP-4 outcome markets launched in 2026 and they change fast. Hyperliquid can change how markets are named, how fees are charged or how settlement works. A market can settle late, or settle at a fraction instead of 1 or 0. Kyma works from real balances, has its parameters inside hard limits, and can pause, but a change on Hyperliquid's side can still hurt a live streak.
+
+## Elysium at launch
+
+At launch, Elysium runs with a single sequencer, the one machine that orders transactions, and a single data availability server, which stores the data needed to rebuild the chain. If either has a problem, Elysium can stall.
+
+Your streak's money is on HyperCore and does not depend on Elysium. Legs keep being bought and settled. But minting tokens, state updates, payouts and Redeem would wait until Elysium is back.
+
+## Messages to Elysium
+
+Kyma's messages to Elysium are retryable tickets. If one does not run by itself, it must be run again within 7 days. The keeper watches every ticket and alerts the team after 10 minutes. A long outage on Elysium or a missed ticket could delay a mint, an update or a payout.
+
+## Slow canonical withdrawals
+
+Moving USDC from Elysium to HyperEVM through the canonical bridge takes about 24 hours. If you need your money elsewhere quickly, you depend on Relay. See [Payouts and moving money](/docs/payouts).
+
+## Relay availability
+
+Relay is a third-party service. It can be down, slow or more expensive than usual. If you cannot pay from Elysium through Relay, you can open a streak directly on HyperEVM. If you want to move a payout off Elysium without Relay, the canonical bridge takes about 24 hours.
+
+## The gas tank
+
+Messages from HyperEVM to Elysium are paid from Kyma's gas tank, in HYPE. If it runs low, new streaks pause by themselves. If it ran dry, updates and payouts to Elysium would wait until it is topped up. The money stays on HyperCore meanwhile.
+
+## No external audit, and launch limits
+
+There has been no external audit of Kyma's contracts. A bug could lose or lock money. To limit the damage while the code is new, Kyma starts with low limits:
+
+| Limit | At launch |
+|---|---|
+| Smallest stake | 20 USDC |
+| Largest stake per streak | 50 USDC |
+| Total in all streaks | 1,000 USDC |
+
+The admin can raise these limits later. The admin can also pause new streaks, pause everything except settlements and payouts, and freeze the market registry. Start with sizes you are comfortable losing.
+
+## Other systems Kyma depends on
+
+A streak relies on HyperCore, HyperEVM, Elysium and its bridge, Circle's USDC, and, if you use it, Relay. A failure in any of them can delay or hurt a streak.
+
+## Buying a streak on the market
+
+When you buy a streak on the Kyma market, you take on all of its remaining risk. The estimated value and implied multiplier are estimates. Check the legs, the current price and the streak's HyperCore account before you buy.
+
+## Regulation
+
+Prediction and outcome markets are treated differently from country to country. In some places they may be restricted or not allowed. It is up to you to check the rules where you live.
+
+Next: [Glossary](/docs/glossary)

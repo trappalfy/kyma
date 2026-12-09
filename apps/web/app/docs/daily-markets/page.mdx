@@ -1,0 +1,84 @@
+# The daily markets
+
+Every leg of a streak is bought on one of Hyperliquid's daily outcome markets. This page explains what those markets are, how they settle, and how Kyma's Up and Down map to them.
+
+## HIP-4 outcome markets
+
+HIP-4 is Hyperliquid's standard for outcome markets on HyperCore. An outcome market asks a question with fixed answers. Each answer, or side, is a token. When the market ends, HyperCore turns every token into USDC by itself: a share of the right side becomes 1 USDC, a share of the wrong side becomes 0.
+
+Shares trade on order books like any other HyperCore market. Prices are quoted in USDC and sit between 0 and 1. A price of 0.52 means one share costs 0.52 USDC and pays 1 USDC if it is right.
+
+## The four daily markets
+
+Kyma uses one kind of HIP-4 market: the recurring daily price markets (class `priceBinary`, period `1d`). There is one for each of these assets:
+
+- BTC
+- ETH
+- HYPE
+- SOL
+
+Each market asks: will the price be at or above where it started, at 06:00 UTC tomorrow? Up pays if yes. Down pays if no.
+
+All four settle at the same time, 06:00 UTC. A new market for each asset opens right after the old one settles. That is why a streak has one leg per day, and why every leg after the first is bought at 06:00 UTC.
+
+Other HIP-4 markets, such as ranges or event markets, are not used in this version.
+
+## How a market settles
+
+- **The start price.** When a market is created, HyperCore records the asset's mark price at that moment. This is the market's `targetPrice`. The mark price is HyperCore's reference price for the asset's perpetual contract.
+- **The price at expiry.** At 06:00 UTC the next day, HyperCore takes the mark price again. Mark prices update at intervals, so one may not land exactly on 06:00:00. In that case the price at expiry is found by linear interpolation between the mark update just before 06:00 and the one just after.
+- **The result.** Yes wins if the price at expiry is at or above `targetPrice`. A tie counts as Yes. Otherwise No wins.
+- **The payout.** Settlement is automatic. Each Yes share becomes `settleFraction` USDC and each No share becomes `1 − settleFraction` USDC. For these price markets `settleFraction` is 1 or 0.
+
+Kyma does not decide who won. It reads the result from your streak's account after expiry: the shares are gone and the USDC balance went up by the payout, or by nothing on a miss.
+
+## Up and Down
+
+| In Kyma | In HIP-4 | Side number | Pays 1 USDC per share if |
+|---|---|---|---|
+| Up | Yes | 0 | the price at expiry is at or above the start price |
+| Down | No | 1 | the price at expiry is below the start price |
+
+## Prices and the merged book
+
+The price of a share is roughly the market's view of the odds. If Up costs 0.52, a hit pays 1 / 0.52, about 1.92 times what you put in, before fees.
+
+Yes and No share one order book. Buying Yes at a price p is the same trade as selling No at 1 − p. So the best price to buy Up and the best price to buy Down add up to a little more than 1. The extra is the spread.
+
+For example, if the best Yes bid is 0.50 and the best Yes ask is 0.52, then buying Up costs 0.52 and buying Down costs 1 − 0.50 = 0.50. Together that is 1.02, a spread of 0.02.
+
+## Opening in the middle of a day
+
+Leg 1 is bought on the market that is live when you open. That market started shortly after 06:00 UTC that morning, so its start price is already fixed. Its share price shows how the day is going so far. If BTC has risen since the start, BTC Up will cost more and pay less.
+
+If less than 30 minutes remain before 06:00 UTC, leg 1 waits and is bought on the next day's market instead. See [Buying a leg](/docs/buying-a-leg).
+
+## Fractional settlement
+
+HIP-4 allows a market to settle at a fraction, so that each Yes share pays, for example, 0.5 USDC. Some market templates fall back to 0.5. The daily price markets normally settle at 1 or 0, but Kyma is built for the fractional case too:
+
+- Kyma uses the real balances after settlement, whatever the fraction.
+- If the streak's value after that leg is at least the minimum stake (20 USDC), it rolls on into the next leg.
+- If it is less, the streak closes and pays out what it holds.
+
+## Market ids and token names
+
+Every market has a number, its outcome id. Each side gets an encoding:
+
+```
+encoding = 10 × outcome + side
+```
+
+| What | Format | Example: outcome 1, side 0 (Up) |
+|---|---|---|
+| Market name in Hyperliquid's API | `#<encoding>` | `#10` |
+| Share token on a HyperCore account | `+<encoding>` | `+10` |
+| Asset id used in orders | 100,000,000 + encoding | 100000010 |
+
+The example uses outcome 1 to show the format only. Real daily markets have their own ids, and a new id every day. You will see the token names when you look up your streak's account. See [Your streak's HyperCore account](/docs/hypercore-account).
+
+## Fees on HyperCore
+
+Buying shares on HyperCore costs no fee. HyperCore takes a fee when shares settle into USDC, about 0.14% of the settled value. A missed leg pays nothing, so it pays no fee. See [Fees](/docs/fees).
+
+Next: [Buying a leg](/docs/buying-a-leg)

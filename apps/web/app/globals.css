@@ -1,0 +1,246 @@
+@import "tailwindcss";
+
+/* Kyma design system (brief §9). Sharp corners, 1px lines, flat cyan sheet, black ink. */
+@theme {
+  --color-cy: #06eef0;
+  --color-cy-press: #00d2d4;
+  --color-ink: #0a0a0b;
+  --color-ink-2: #151718;
+  --color-foam: #f1fffe;
+  --color-foam-2: #ddf3ef;
+  --color-sea: #12737d;
+  --color-deep: #055a68;
+  --color-miss: #ff4d2e;
+  --color-white: #ffffff;
+
+  --font-display: var(--ff-display), "Arial Narrow", sans-serif;
+  --font-sans: var(--ff-sans), system-ui, sans-serif;
+  --font-mono: var(--ff-mono), ui-monospace, monospace;
+
+  --radius-none: 0;
+  --breakpoint-xs: 360px;
+}
+
+:root {
+  --cy: #06eef0;
+  --cy-press: #00d2d4;
+  --ink: #0a0a0b;
+  --ink-2: #151718;
+  --line: rgba(10, 10, 11, 0.42);
+  --line-soft: rgba(10, 10, 11, 0.14);
+  --line-ink: rgba(6, 238, 240, 0.28);
+  --foam: #f1fffe;
+  --foam-2: #ddf3ef;
+  --sea: #12737d;
+  --deep: #055a68;
+  --mute: rgba(10, 10, 11, 0.56);
+  --mute-ink: rgba(241, 255, 254, 0.62);
+  --miss: #ff4d2e;
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+  body {
+    background: var(--foam);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "tnum" 1;
+    -webkit-font-smoothing: antialiased;
+  }
+  *,
+  *::before,
+  *::after {
+    border-radius: 0;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .on-ink :focus-visible,
+  [data-theme="ink"] :focus-visible {
+    outline-color: var(--cy);
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+@layer components {
+  .display {
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    line-height: 0.86;
+    letter-spacing: -0.005em;
+  }
+  .num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 0.9;
+  }
+  .caption {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.35;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (min-width: 1024px) {
+    .caption {
+      font-size: 12px;
+    }
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+  .hairline {
+    border-color: var(--line);
+  }
+  .hairline-soft {
+    border-color: var(--line-soft);
+  }
+  .hairline-ink {
+    border-color: var(--line-ink);
+  }
+  /* Buttons: primary = black fill, secondary = black frame; both with an arrow icon on the right (brief §9.5) */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 44px;
+    padding: 0 16px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 500;
+    border: 1px solid var(--ink);
+    transition:
+      background-color 120ms ease-out,
+      color 120ms ease-out;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--ink);
+    color: var(--cy);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--ink-2);
+  }
+  .btn-secondary {
+    background: transparent;
+    color: var(--ink);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--cy-press);
+  }
+  .on-ink .btn-secondary,
+  [data-theme="ink"] .btn-secondary {
+    border-color: var(--cy);
+    color: var(--cy);
+  }
+  .on-ink .btn-secondary:hover:not(:disabled),
+  [data-theme="ink"] .btn-secondary:hover:not(:disabled) {
+    background: var(--ink-2);
+  }
+  .on-ink .btn-primary,
+  [data-theme="ink"] .btn-primary {
+    background: var(--cy);
+    color: var(--ink);
+    border-color: var(--cy);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--ink);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .chip[aria-pressed="true"],
+  .chip[aria-checked="true"] {
+    background: var(--ink);
+    color: var(--cy);
+  }
+  .field {
+    width: 100%;
+    height: 48px;
+    padding: 0 12px;
+    border: 1px solid var(--ink);
+    background: var(--white);
+    font-variant-numeric: tabular-nums;
+  }
+  .skeleton {
+    background: linear-gradient(90deg, var(--line-soft) 0%, rgba(10, 10, 11, 0.06) 50%, var(--line-soft) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: none;
+    }
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* hero mark water */
+@keyframes wave-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-200px);
+  }
+}
+@keyframes pulse-run {
+  from {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+  to {
+    offset-distance: 100%;
+    opacity: 0.9;
+  }
+}
+
+/* docs: long addresses and hashes wrap instead of widening the page on phones */
+#doc-article :not(pre) > code {
+  overflow-wrap: anywhere;
+}

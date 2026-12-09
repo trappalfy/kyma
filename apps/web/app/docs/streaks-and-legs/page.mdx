@@ -1,0 +1,131 @@
+# Streaks and legs
+
+A streak is one stake that rides through two to five calls, one per day. This page covers what a leg is, the statuses a streak goes through, and the exact math, with a worked example.
+
+## A leg
+
+A leg is one call on one daily market. You choose two things for each leg:
+
+- **The asset:** BTC, ETH, HYPE or SOL.
+- **The side:** Up (the price will be at or above where it started) or Down (it will be below).
+
+For example: leg 1 BTC Up, leg 2 ETH Down, leg 3 HYPE Up. Legs run in the order you set, one per day. You pick every leg when you open the streak. In this version you cannot change a leg after that.
+
+You do not pick a specific market for legs 2 to 5. Each day brings a fresh market for every asset, and a leg is bought on the market that is live on the day it starts. Leg 1 goes into the market that is live right now.
+
+Each leg buys real HIP-4 shares. One share pays 1 USDC if the call is right and 0 if it is wrong. The number of shares is the money for that leg divided by the share price, rounded down. See [The daily markets](/docs/daily-markets) for how the markets work.
+
+## Hit, miss and the roll
+
+- **Hit.** The market settles your way. HyperCore turns the shares into USDC on your streak's account. At the next 06:00 UTC roll, that USDC buys the next leg. If you turned on [Bank](/docs/bank), a set share is kept aside first.
+- **Miss.** The shares settle at zero. The streak is Busted. You get what you banked plus any small leftover USDC.
+- **Last leg hits.** The streak is Won and everything it holds is paid out.
+
+## Statuses
+
+| Status | What it means |
+|---|---|
+| Pending | The money has arrived. Leg 1 is not bought yet. |
+| Live | A leg is in play and waits for its market to settle at 06:00 UTC. |
+| Rolling | Kyma is buying a leg. For legs 2 to 5 this happens in the roll window after 06:00 UTC. |
+| Won | Every leg hit. |
+| Busted | A leg missed. The streak is over. |
+| Closing | The streak is ending early under the rules in [Buying a leg](/docs/buying-a-leg). Any shares it already holds play out the current leg. Then everything is paid out. |
+| Closed | The streak ended early and is ready to pay out. This happens after Closing, after a small fractional settlement, or because of a full pause. |
+| Paid | The USDC was sent to Elysium. The holder can redeem. |
+| Redeemed | The holder collected the payout and the token was burned. |
+
+A normal streak goes Pending, then Live and Rolling in turn for each leg, and ends Won or Busted. A streak that ends early goes through Closing to Closed. Every finished streak then becomes Paid, and Redeemed once the holder collects.
+
+## Notation
+
+| Symbol | Meaning |
+|---|---|
+| `S` | Your stake, in USDC |
+| `f` | Kyma's open fee, 1% by default |
+| `N` | Number of legs, from 2 to 5 |
+| `leg_i` | Leg number i: an asset and a side. Its market is set at the roll. |
+| `b` | Bank share: 0, 0.25 or 0.5 |
+| `C_i` | The streak's money in play before leg i, in USDC |
+| `B_i` | Money banked after leg i (`B_0` = 0) |
+| `p_i` | Average fill price of a share in leg i, between 0 and 1 |
+| `q_i` | Shares bought in leg i, rounded down to the lot |
+| `r_i` | USDC left over after buying leg i: rounding dust plus any unfilled part |
+| `φ` | HyperCore's settlement fee, as a share of the payout |
+| `M` | The streak's multiplier: its value divided by `S` |
+
+## Formulas
+
+```
+C_1     = S × (1 − f)
+q_i     = floor_lot(C_i_filled / p_i)      # C_i_filled: the part of C_i actually spent
+r_i     = C_i − q_i × p_i                  # stays on the streak account as USDC
+W_i     = q_i × settleFraction_i × (1 − φ) # payout of leg i
+T_i     = W_i + r_i                        # value after leg i
+B_i     = B_(i−1) + b × T_i                # only if i < N; no Bank on the last leg
+C_(i+1) = T_i − b × T_i
+
+All legs hit:       P = T_N + B_(N−1)
+Busted on leg k:    P = B_(k−1) + r_k      # W_k = 0
+Multiplier:         M = P / S
+```
+
+Rounding rules:
+
+- Shares always round down to the lot. The leftover stays with the streak as USDC and rides along with it. It is never taken as a fee.
+- Payouts and the fee round down. All values are counted to 0.000001 USDC.
+- `settleFraction` is 1 for a correct side and 0 for a wrong one in the daily price markets. See [The daily markets](/docs/daily-markets) for the rare fractional case.
+
+## Worked example
+
+Three legs, a stake of 100 USDC, Let it ride (no Bank). The assumptions:
+
+- Kyma fee `f` = 1%.
+- HyperCore settlement fee `φ` = 0.14%.
+- Lot of 0.01 share.
+- `b` = 0.
+- Activation of a new HyperCore account is paid by Kyma, so it does not show up here.
+
+| Leg | Market | Price p | Shares q | Rest r | Payout W | Value after | M |
+|---|---|---|---|---|---|---|---|
+| Open | Stake S = 100, in play C₁ = 99 | | | | | 99.000000 | 0.99 |
+| 1 | BTC Up | 0.52 | 190.38 | 0.002400 | 190.113468 | 190.115868 | 1.9012 |
+| 2 | ETH Down | 0.49 | 387.99 | 0.000768 | 387.446814 | 387.447582 | 3.8745 |
+| 3 | HYPE Up | 0.55 | 704.45 | 0.000082 | 703.463770 | 703.463852 | 7.0346 |
+
+Leg 1, step by step:
+
+1. In play: 100 × 0.99 = 99 USDC.
+2. Shares: 99 / 0.52 = 190.3846..., rounded down to 190.38.
+3. Cost: 190.38 × 0.52 = 98.9976. Rest: 99 − 98.9976 = 0.0024 USDC.
+4. Payout after the settlement fee: 190.38 × 0.9986 = 190.113468 USDC.
+5. Value after leg 1: 190.113468 + 0.0024 = 190.115868 USDC. That whole amount buys leg 2.
+
+> On mainnet the outcome books currently trade whole shares, not 0.01. Shares round down to a whole number, so the real dust per leg is larger: up to the price of one share. With whole shares, leg 1 above would buy 190 shares for 98.80 USDC and keep 0.20 USDC as rest. The rest is not lost. It rides on with the streak.
+
+### The three outcomes
+
+- **All three legs hit:** the payout is **703.463852 USDC**, a multiplier of 7.0346.
+- **Leg 3 misses:** the payout is **0.000082 USDC**. Only the dust from leg 3 is left.
+- **Same streak with Bank half (`b` = 0.5):** if all three hit, the payout is **367.782128 USDC**. If leg 3 misses, it is **191.918682 USDC**.
+
+### The same streak with Bank half
+
+| Leg | Market | Price p | Shares q | Rest r | Payout W | Banked after | Value after | M |
+|---|---|---|---|---|---|---|---|---|
+| Open | Stake S = 100, in play C₁ = 99 | | | | | 0 | 99.000000 | 0.99 |
+| 1 | BTC Up | 0.52 | 190.38 | 0.002400 | 190.113468 | 95.057934 | 190.115868 | 1.9012 |
+| 2 | ETH Down | 0.49 | 193.99 | 0.002834 | 193.718414 | 191.918558 | 288.779182 | 2.8878 |
+| 3 | HYPE Up | 0.55 | 176.11 | 0.000124 | 175.863446 | 191.918558 | 367.782128 | 3.6778 |
+
+After leg 1, half of 190.115868 is banked (95.057934) and half rides into leg 2 (95.057934). After leg 2, half of 193.721248 is banked (96.860624 more, 191.918558 in total) and 96.860624 rides into leg 3. Leg 3 is the last leg, so nothing more is banked.
+
+If leg 3 misses, the payout is the banked 191.918558 plus the leg 3 rest of 0.000124, which is 191.918682 USDC.
+
+## Estimates before you open
+
+When you build a streak, the app shows what it could pay. Leg 1 is priced from the live order book, using the best ask and the depth behind it. Legs 2 to 5 have no market yet, so they are priced at an estimate: 0.50 plus half the typical spread, where the spread comes from the last 7 days of rolls for that asset.
+
+These numbers are marked est. The real price of each future leg is whatever the market asks on the day it starts.
+
+Next: [The daily markets](/docs/daily-markets)

@@ -1,0 +1,37 @@
+# Kyma — HyperEVM (chain 999) contracts. Mainnet only; see ../README.md.
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+test = "test"
+script = "script"
+solc_version = "0.8.30"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+via_ir = true
+remappings = [
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+  "forge-std/=lib/forge-std/src/",
+  "kyma-shared/=../shared/",
+  "kyma-elysium/=../elysium/src/",
+]
+allow_paths = ["../shared", "../elysium/src", "../../packages/core/vectors"]
+fs_permissions = [{ access = "read", path = "../../packages/core/vectors" }]
+# HyperEVM small blocks carry 3M gas; a forked run would inherit that limit and the vault deployment
+# (like the real one, which goes through big blocks) needs more.
+disable_block_gas_limit = true
+
+[fuzz]
+runs = 256
+
+[invariant]
+runs = 48
+depth = 40
+fail_on_revert = false
+
+[rpc_endpoints]
+hyperevm = "${HYPEREVM_RPC_URL}"
+
+[lint]
+lint_on_build = false
