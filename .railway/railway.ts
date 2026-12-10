@@ -13,7 +13,7 @@
  * owner-only values set in the Railway dashboard (sealed), so they never land in git and an apply never resets them.
  * Everything below is public: contract addresses, URLs, flags.
  */
-import { defineRailway, github, project, service, volume } from "railway/iac";
+import { defineRailway, github, preserve, project, service, volume } from "railway/iac";
 
 const REPO = "trappalfy/kyma";
 const BRANCH = "main";
@@ -54,7 +54,8 @@ const MB = 1024 * 1024;
 const lockfile = ["pnpm-lock.yaml", "pnpm-workspace.yaml", "package.json", "tsconfig.base.json"];
 
 export default defineRailway(() => {
-  const indexerData = volume("indexer-data");
+  // region and size as Railway created them; leaving them out makes every plan try to reset them
+  const indexerData = volume("indexer-data", { region: "sfo", sizeMB: 5000 });
 
   const indexer = service("indexer", {
     source: github(REPO, { branch: BRANCH }),
@@ -78,7 +79,8 @@ export default defineRailway(() => {
       RAILWAY_RUN_UID: "0",
       NODE_OPTIONS: "--max-old-space-size=384",
       INDEXER_CORS_ORIGINS: `${PUBLIC.siteUrl},https://www.kyma.fun`,
-      KEEPER_HEARTBEAT_TOKEN: { generator: "${{secret(48)}}" },
+      // generated once on the first apply with { generator: "${{secret(48)}}" }; kept as is from then on
+      KEEPER_HEARTBEAT_TOKEN: preserve(),
       ...contracts,
       ...set({ HYPEREVM_FROM_BLOCK: PUBLIC.hyperEvmFromBlock, ELYSIUM_FROM_BLOCK: PUBLIC.elysiumFromBlock }),
     },
