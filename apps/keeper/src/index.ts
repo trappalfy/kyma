@@ -209,11 +209,14 @@ async function tick() {
     if (lead) {
     const head = await ch.hyper.getBlockNumber();
     const from = lastTicketBlock ?? head - 2_000n;
+    let scanned = true;
     const tickets = await scanTickets(ch, c, vault, from, head).catch((e) => {
       plan.notes.push(`ticket scan failed: ${(e as Error).message.split("\n")[0]}`);
+      scanned = false;
       return [];
     });
-    lastTicketBlock = head + 1n;
+    // a failed scan keeps its start block, so the next tick covers those blocks again instead of skipping them
+    if (scanned) lastTicketBlock = head + 1n;
     const fresh = new Set<string>();
     for (const t of tickets) {
       plan.tickets.push({ ...t, messageNum: t.messageNum.toString() });

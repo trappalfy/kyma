@@ -77,13 +77,19 @@ Do this from the repo root on the Mac where the Railway CLI is logged in (`railw
    railway domain api.kyma.fun --service indexer --port 8787
    ```
 5. **Secrets**, only the ones you use. Each one is read from stdin, so it doesn't end up in your shell history. The
-   example takes the keeper key from the local `.env` without printing it:
+   example takes the values from the local `.env` without printing them; `envval` drops a trailing `# comment`:
    ```sh
-   grep '^HYPEREVM_RPC_URL=' .env | cut -d= -f2- | railway variable set HYPEREVM_RPC_URL --stdin --service indexer --skip-deploys
-   grep '^HYPEREVM_RPC_URL=' .env | cut -d= -f2- | railway variable set HYPEREVM_RPC_URL --stdin --service keeper --skip-deploys
+   envval() { grep "^$1=" .env | cut -d= -f2- | sed -E 's/[[:space:]]+#.*$//' | tr -d '\n'; }
+   # keeper: private RPC first, public as fallback
+   envval HYPEREVM_RPC_URL | railway variable set HYPEREVM_RPC_URL --stdin --service keeper --skip-deploys
+   # indexer: public first, private as fallback (it reads old blocks, which free plans serve as paid "archive" requests)
+   printf 'https://rpc.hyperliquid.xyz/evm,%s' "$(envval HYPEREVM_RPC_URL | cut -d, -f1)" | railway variable set HYPEREVM_RPC_URL --stdin --service indexer --skip-deploys
    # only when the owner switches the keeper to live, after the deploy:
-   grep '^KEEPER_PRIVATE_KEY=' .env | cut -d= -f2- | railway variable set KEEPER_PRIVATE_KEY --stdin --service keeper
+   envval KEEPER_PRIVATE_KEY | railway variable set KEEPER_PRIVATE_KEY --stdin --service keeper
    ```
+   Chainstack's free plan answers `eth_getLogs` only for about the newest 128 HyperEVM blocks; older ranges get HTTP 403
+   ("Archive ... not available on your current plan") and fall through to the next URL. The keeper's incremental ticket
+   scan stays inside that window; its first scan after a start (2,000 blocks back) is served by the public fallback.
    Then seal `KEEPER_PRIVATE_KEY` in the dashboard (the variable's menu, then Seal). Once sealed, the dashboard and
    the CLI no longer show its value.
 6. **DNS at Spaceship** (next section). Certificates are issued automatically, usually within an hour of the records

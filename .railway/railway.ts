@@ -26,7 +26,7 @@ const PUBLIC = {
   /** launch switch (brief phase 8). "true" only after the first two owner streaks went through end to end */
   appLive: "false",
   /** Privy dashboard App ID (public, client-side). Empty = injected wallets only */
-  privyAppId: "",
+  privyAppId: "cmxhmw1pr001j0gl2rbon35el",
   /** project token button, when the owner sends ticker + contract address */
   tokenTicker: "",
   tokenCa: "",
