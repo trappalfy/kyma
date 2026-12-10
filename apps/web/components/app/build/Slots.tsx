@@ -9,6 +9,8 @@ import { Term } from "@/components/app/Term";
 interface Props {
   legs: LegChoice[];
   prices: (number | null)[];
+  /** leg 1 waits for the next roll, so it is priced est. like the others */
+  leg1Waits?: boolean;
   active: number;
   setActive: (i: number) => void;
   update: (i: number, patch: Partial<LegChoice>) => void;
@@ -16,8 +18,11 @@ interface Props {
   add: () => void;
 }
 
-/** Five slots in a row, like the hero strip. Slot 01 is today's live market; 02 to 05 are future days, priced est. */
-export function Slots({ legs, prices, active, setActive, update, remove, add }: Props) {
+/**
+ * Five slots in a row, like the hero strip. Slot 01 is today's live market (or, when today's market is nearly decided,
+ * the next one, priced est.); 02 to 05 are future days, priced est.
+ */
+export function Slots({ legs, prices, leg1Waits = false, active, setActive, update, remove, add }: Props) {
   return (
     <ol data-tour="slots" className="grid grid-cols-1 border-l border-t border-[var(--line-soft)] md:grid-cols-5" aria-label="Legs of your streak">
       {Array.from({ length: 5 }, (_, i) => {
@@ -55,8 +60,8 @@ export function Slots({ legs, prices, active, setActive, update, remove, add }: 
             <div className="grid gap-3 p-3 md:p-3.5">
               <div className="flex items-baseline justify-between">
                 <span className="num text-[30px] leading-none">{String(i + 1).padStart(2, "0")}</span>
-                <span className={`caption ${i === 0 ? "bg-ink px-1.5 py-0.5 text-cy" : "text-ink/60"}`}>
-                  {i === 0 ? APP.live : <Term k="est">{APP.est}</Term>}
+                <span className={`caption ${i === 0 && !leg1Waits ? "bg-ink px-1.5 py-0.5 text-cy" : "text-ink/60"}`}>
+                  {i === 0 && !leg1Waits ? APP.live : <Term k="est">{APP.est}</Term>}
                 </span>
               </div>
               <fieldset>
@@ -102,7 +107,7 @@ export function Slots({ legs, prices, active, setActive, update, remove, add }: 
               </fieldset>
               <div className="flex items-end justify-between border-t border-[var(--line-soft)] pt-2.5">
                 <span className="leading-none">
-                  <span className="caption block text-ink/60">{i === 0 ? "Price" : "Price, est."}</span>
+                  <span className="caption block text-ink/60">{i === 0 && !leg1Waits ? "Price" : "Price, est."}</span>
                   <span className="mt-1 block text-[17px] font-semibold tnum">{px !== null ? pxFmt(px) : "No offers"}</span>
                 </span>
                 <span className="num text-[26px] leading-none">{px ? `${(1 / px).toFixed(2)}×` : ""}</span>

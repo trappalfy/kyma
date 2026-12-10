@@ -1,0 +1,69 @@
+import { LegalPage } from "@/components/site/LegalPage";
+
+export const metadata = { title: "Privacy" };
+
+<LegalPage title="Privacy" updated="10 December 2026">
+
+This page explains what data the Kyma website at kyma.fun and the Kyma app see, and where it goes. "Kyma", "we" and "us" mean the people who build and run them.
+
+> **The short version.** Kyma has no accounts, no analytics and no tracking cookies. Your wallet address and your transactions are public on the blockchains, like every onchain action. Our servers see your IP address for a short time, to serve the site, stop abuse and check your region.
+
+## What we do not collect
+
+- No accounts: no sign-up, no email, no name, no phone number.
+- No analytics, no ad trackers, no tracking cookies.
+- We do not sell or rent data to anyone.
+
+## What is public on the blockchains
+
+When you use Kyma, your wallet address, your transactions, your streaks, your token sales and your payouts are recorded on HyperEVM, Elysium and Hyperliquid. Anyone can see them, forever, and link them together. Kyma's own pages show this public data too. No one, including us, can delete it.
+
+## What our servers see
+
+When you load the site or the app, our hosting provider (Railway) and our servers receive your IP address, your browser's user agent, the page you asked for and the time. We use this only to:
+
+- deliver the site and its data;
+- protect the service, for example by limiting how fast one address can send requests;
+- check which region you are in (see below).
+
+These server logs are kept for 14 days at most, then deleted.
+
+### The region check
+
+The app is not available in some regions (see the [Terms](/terms#who-can-use-kyma)). To check, our server looks up your IP address in a country database stored on the server itself. No outside service sees your IP for this. We use the result for that one request and do not store it.
+
+## What your browser sends to others
+
+The app talks to some services directly from your browser. They are run by others, they see your IP address like any website does, and each has its own privacy policy:
+
+- **Hyperliquid** (api.hyperliquid.xyz): prices and daily markets.
+- **Public blockchain nodes** for HyperEVM and Elysium: reading the chains and sending the transactions you sign.
+- **Relay** (relay.link): only when you pay from another chain. Relay receives your wallet address, the amounts and the route.
+- **Privy**: shows the wallet connection window. Kyma uses it only to connect a wallet you already have: no Privy account, no email login, no wallet created for you. Privy receives your wallet address and technical details such as your IP address and device.
+- **WalletConnect**: only when you connect a mobile wallet with a QR code. It relays encrypted messages between your browser and your wallet.
+
+## What stays on your device
+
+Kyma keeps a few small things in your browser's local storage: whether you finished the guided tour, some display choices, and your wallet connection (kept by the connection tools). They never leave your device unless your wallet connection needs them. You can clear them in your browser settings at any time.
+
+## Children
+
+Kyma is not for anyone under 18.
+
+## Your choices
+
+We hold almost no personal data, so there is little to show or delete. If you want us to delete server logs that hold your IP address before the 14 days are up, contact us on X. Data on the blockchains cannot be deleted by anyone.
+
+## Changes
+
+We may update this page. The date at the top shows the latest version.
+
+## Contact
+
+On X: [@kymafun](https://x.com/kymafun).
+
+## Credits
+
+[IP geolocation by DB-IP](https://db-ip.com), licensed under CC BY 4.0.
+
+</LegalPage>

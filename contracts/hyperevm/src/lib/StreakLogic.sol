@@ -47,7 +47,8 @@ library StreakLogic {
         uint8 nSlices = s.legSlices;
         if (slice >= nSlices) revert IKymaVault.BadSlice(slice, nSlices);
         if (s.slicesSent & (uint32(1) << slice) != 0) revert IKymaVault.SliceAlreadySent(slice);
-        if (leg > 0) {
+        // slices are spaced over a roll window: every leg after the first, and leg 1 when it waited for the roll
+        if (leg > 0 || s.entryStart >= nextSettleTime(s.openTime)) {
             uint64 notBefore = s.entryStart + uint64((uint256(slice) * p.rollWindowSec) / nSlices);
             if (block.timestamp < notBefore) revert IKymaVault.SliceTooEarly(notBefore);
         }
@@ -81,7 +82,19 @@ library StreakLogic {
         uint32 window = p.rollWindowSec;
         uint64 windowStart;
         if (leg == 0) {
-            windowStart = nowTs;
+            uint64 roll = uint64(nextSettleTime(s.openTime));
+            if (nowTs >= roll) {
+                // Leg 1 could not start right after open (evening: price out of bounds or too close to expiry):
+                // it waits for the next roll window and takes that day's market, like every other leg.
+                windowStart = roll;
+                if (nowTs >= roll + window) revert IKymaVault.OutsideRollWindow(roll, roll + window);
+            } else {
+                // Right after open: only within one window from the open, so a later price swing cannot pull a
+                // streak that was waiting for the roll back into today's nearly decided market.
+                uint64 openEnd = s.openTime + window;
+                if (nowTs >= openEnd) revert IKymaVault.OutsideRollWindow(s.openTime, openEnd);
+                windowStart = nowTs;
+            }
         } else {
             windowStart = legs[leg - 1].expiry;
             uint64 windowEnd = windowStart + window;
@@ -98,7 +111,7 @@ library StreakLogic {
         if (core8 < need8) revert IKymaVault.CoreBalanceNotReady(core8, need8);
 
         uint64 entryEnd = windowStart + window;
-        if (leg == 0 && expiry - minTte < entryEnd) entryEnd = expiry - minTte;
+        if (expiry - minTte < entryEnd) entryEnd = expiry - minTte;
 
         uint256 nSlices = p.rollSlices;
         uint256 minSlice6 = p.minSliceValue6;
@@ -262,6 +275,8 @@ library StreakLogic {
         return uint32(nextSettleTime(t) / DAY);
     }
 
+    /// @notice Leg 1 of a streak opened at `openTime` is bought right after the open (today's market), or, if that is
+    /// not possible (price out of bounds, too close to expiry), in the roll window starting at `nextSettleTime`.
     function nextSettleTime(uint64 t) internal pure returns (uint256) {
         if (t < SETTLE_OFFSET) return SETTLE_OFFSET;
         return (uint256(t - SETTLE_OFFSET) / DAY + 1) * DAY + SETTLE_OFFSET;

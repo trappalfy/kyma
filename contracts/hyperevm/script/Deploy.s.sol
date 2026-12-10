@@ -41,16 +41,24 @@ contract Deploy is KymaDeployEnv {
         p.rollWindowSec = uint32(_dec("ROLL_WINDOW_MIN", "60", 0) * 60);
         p.minTimeToExpirySec = uint32(_dec("MIN_TIME_TO_EXPIRY_MIN", "30", 0) * 60);
         p.confirmDelaySec = uint32(_dec("CONFIRM_DELAY_SEC", "5", 0));
-        p.maxActiveStreaks = uint32(_dec("MAX_ACTIVE_STREAKS", "200", 0));
+        p.maxActiveStreaks = uint32(_dec("MAX_ACTIVE_STREAKS", "1000", 0));
         p.minLegPx8 = uint64(_dec("MIN_LEG_PRICE", "0.10", 8));
         p.maxLegPx8 = uint64(_dec("MAX_LEG_PRICE", "0.85", 8));
         p.lot8 = uint64(_dec("OUTCOME_LOT", "1", 8));
         p.minStake6 = uint128(_dec("MIN_STAKE_USDC", "20", 6));
-        p.maxStake6 = uint128(_dec("MAX_STAKE_USDC", "50", 6));
-        p.tvlCap6 = uint128(_dec("TVL_CAP_USDC", "1000", 6));
-        p.maxLegValue6 = uint128(_dec("MAX_LEG_VALUE_USDC", "25000", 6));
-        p.minSliceValue6 = uint128(_dec("MIN_SLICE_VALUE_USDC", "0", 6));
-        p.gasTankMin = uint128(_dec("GAS_TANK_MIN_HYPE", "2", 18));
+        // owner decision 2026-12-10: no stake cap and no TVL cap ("0" = no limit)
+        p.maxStake6 = _noLimitIfZero(_dec("MAX_STAKE_USDC", "0", 6));
+        p.tvlCap6 = _noLimitIfZero(_dec("TVL_CAP_USDC", "0", 6));
+        // per-leg cap: what the thin books fill (phase 0 §5.2); the rest waits in the bank. 0 = no cap.
+        p.maxLegValue6 = uint128(_dec("MAX_LEG_VALUE_USDC", "250", 6));
+        // HyperCore rejects orders under 10 USDC: a slice is at least 12 USDC, so a 20 USDC leg is one order and
+        // only legs of 72 USDC and more use all 6 slices (also less keeper gas). The vault enforces >= 11.
+        p.minSliceValue6 = uint128(_dec("MIN_SLICE_VALUE_USDC", "12", 6));
+        p.gasTankMin = uint128(_dec("GAS_TANK_MIN_HYPE", "0.1", 18));
+    }
+
+    function _noLimitIfZero(uint256 v) internal pure returns (uint128) {
+        return v == 0 ? type(uint128).max : uint128(v);
     }
 
     function underlyings() public view returns (uint8[] memory out) {
@@ -91,8 +99,10 @@ contract Deploy is KymaDeployEnv {
         address admin = _addr("ADMIN_SAFE_HYPEREVM");
         address treasury = _addr("TREASURY_ADDRESS");
         address registrar = _addr("KEEPER_ADDRESS");
-        uint64 retryGasLimit = uint64(_dec("RETRY_GAS_LIMIT", "1000000", 0));
-        uint64 retryGasPerUpdate = uint64(_dec("RETRY_GAS_PER_UPDATE", "300000", 0));
+        // Elysium gas measured by forge: mint <= 145k, settle <= 113k, update <= 163k. Each message takes
+        // gasLimit x maxFee from the gas tank; the unused part is refunded to the treasury on Elysium.
+        uint64 retryGasLimit = uint64(_dec("RETRY_GAS_LIMIT", "400000", 0));
+        uint64 retryGasPerUpdate = uint64(_dec("RETRY_GAS_PER_UPDATE", "200000", 0));
         uint128 retryMaxFeePerGas = uint128(_dec("RETRY_MAX_FEE_GWEI", "1", 9));
         Params memory p = params();
         uint8[] memory unders = underlyings();

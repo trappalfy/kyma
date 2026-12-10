@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HlBook } from "@kyma/sdk";
-import { DAY, dutiesFor, planEntry, planRegistry, chunks, type StreakView, isStuck, dec8, accountMismatch } from "../src/plan";
+import { DAY, dutiesFor, planEntry, planRegistry, chunks, type StreakView, isStuck, dec8, accountMismatch, nextSettleTime, entryWindow, inShard, slicesFor, sliceDue } from "../src/plan";
 
 // 2026-12-10 06:00 UTC
 const EXP = Date.UTC(2026, 11, 10, 6) / 1000;
@@ -64,6 +64,7 @@ const sv = (o: Partial<StreakView>): StreakView => ({
   status: 0,
   currentLeg: 0,
   nLegs: 3,
+  capital6: 99_000_000n, // 8 x 12 USDC: all 4 slices of P
   legSlices: 0,
   slicesSent: 0,
   openTime: OPEN + 100,
@@ -73,26 +74,91 @@ const sv = (o: Partial<StreakView>): StreakView => ({
   updateNonce: 0n,
   pushedNonce: 0n,
   legExpiry: EXP,
+  prevExpiry: 0,
   ...o,
 });
-const P = { rollSlices: 4, rollWindowSec: 3600, confirmDelaySec: 2 };
+const P = { rollSlices: 4, rollWindowSec: 3600, confirmDelaySec: 2, minSliceValue6: 12_000_000n };
 
 describe("dutiesFor", () => {
   it("buys leg 1 right after open", () => {
     expect(dutiesFor(sv({}), OPEN + 120, P)).toEqual([{ fn: "enterLeg", streakId: 1n, slice: 0, why: expect.any(String) }]);
   });
-  it("spreads rolling slices over the window and confirms after a slice", () => {
-    const s = sv({ status: 2, legExpiry: EXP + DAY, slicesSent: 0b1, legSlices: 4, lastSliceTime: EXP + 5 });
-    expect(dutiesFor(s, EXP + 10, P).map((d) => d.fn)).toEqual(["confirmLeg"]);
-    expect(dutiesFor(s, EXP + 900, P).map((d) => d.fn)).toEqual(["enterLeg", "confirmLeg"]);
+  it("sends the other leg-1 slices right away, not on a roll schedule", () => {
+    // midday open: slice 0 went out, the rest follow tick by tick (the old planner waited for a 06:00 window)
+    const t = OPEN + 6 * 3600;
+    const s = sv({ status: 2, openTime: t, slicesSent: 0b1, legSlices: 4, entryStart: t + 30, entryEnd: t + 30 + 3600, lastSliceTime: t + 30, legExpiry: EXP });
+    expect(dutiesFor(s, t + 45, P)).toEqual([{ fn: "enterLeg", streakId: 1n, slice: 1, why: expect.any(String) }]);
+  });
+  it("evening open: tries once after open, then waits for the next roll and spaces the slices there", () => {
+    const t = EXP - 10 * 3600; // 20:00 UTC
+    const s = sv({ openTime: t, legExpiry: EXP });
+    expect(dutiesFor(s, t + 60, P).map((d) => d.fn)).toEqual(["enterLeg"]);
+    // after the first window and before the roll: nothing to do, and no false "no entry" alarm
+    expect(dutiesFor(s, t + 3600, P)).toEqual([]);
+    expect(dutiesFor(s, EXP - 60, P)).toEqual([]);
+    expect(entryWindow(s, t + 3600, 3600)).toBeNull();
+    // next roll window, the market of the next day: slice 0 of 4 at 06:12, not into the empty 06:00 book
+    expect(dutiesFor({ ...s, legExpiry: EXP + DAY }, EXP + 5, P)).toEqual([]);
+    expect(dutiesFor({ ...s, legExpiry: EXP + DAY }, EXP + 720, P)).toEqual([{ fn: "enterLeg", streakId: 1n, slice: 0, why: expect.any(String) }]);
+    const rolled = { ...s, status: 2, legExpiry: EXP + DAY, slicesSent: 0b1, legSlices: 4, entryStart: EXP, entryEnd: EXP + 3600, lastSliceTime: EXP + 720 };
+    expect(dutiesFor(rolled, EXP + 1439, P)).toEqual([]);
+    expect(dutiesFor(rolled, EXP + 1440, P).map((d) => d.fn)).toEqual(["enterLeg"]);
+    // nothing bought by the end of the roll window: close
+    expect(dutiesFor(s, EXP + 3600, P).map((d) => d.fn)).toEqual(["markOutOfBounds"]);
+  });
+  it("spreads rolling slices over the window and confirms once at the end", () => {
+    const s = sv({ status: 2, currentLeg: 1, prevExpiry: EXP, legExpiry: EXP + DAY, slicesSent: 0b1, legSlices: 4, entryStart: EXP, entryEnd: EXP + 3600, lastSliceTime: EXP + 720 });
+    expect(dutiesFor(s, EXP + 730, P)).toEqual([]);
+    // slices at 06:12, 06:24, 06:36, 06:48: never before the contract's notBefore (06:00, 06:15, 06:30, 06:45)
+    expect(dutiesFor(s, EXP + 1440, P).map((d) => d.fn)).toEqual(["enterLeg"]);
+    const all = { ...s, slicesSent: 0b1111, lastSliceTime: EXP + 2700 };
+    expect(dutiesFor(all, EXP + 2701, P)).toEqual([]);
+    expect(dutiesFor(all, EXP + 2702, P).map((d) => d.fn)).toEqual(["confirmLeg"]);
+    // entry window over with slices missing (sends failed): confirm what was bought
+    expect(dutiesFor(s, EXP + 3600, P).map((d) => d.fn)).toEqual(["confirmLeg"]);
   });
   it("marks out of bounds when the window passes with nothing bought", () => {
-    const s = sv({ status: 2, legExpiry: EXP + DAY });
+    const s = sv({ status: 2, currentLeg: 1, prevExpiry: EXP, legExpiry: EXP + DAY });
+    expect(dutiesFor(s, EXP + 3599, P).map((d) => d.fn)).toEqual(["enterLeg"]);
     expect(dutiesFor(s, EXP + 3600, P).map((d) => d.fn)).toEqual(["markOutOfBounds"]);
+  });
+  it("does not close a rolling streak while the registry entry is still missing", () => {
+    // 06:01 UTC, keeper has not registered the new day yet: currentMarket has no expiry
+    const s = sv({ status: 2, currentLeg: 1, prevExpiry: EXP, legExpiry: 0 });
+    expect(dutiesFor(s, EXP + 60, P)).toEqual([]);
+    expect(dutiesFor(s, EXP + 720, P).map((d) => d.fn)).toEqual(["enterLeg"]);
+  });
+  it("buys a small leg in one order at the middle of the roll window", () => {
+    // 20 USDC stake: 19.8 USDC < 2 x 12, one order (HyperCore rejects orders under 10 USDC), sent at 06:30
+    const s = sv({ status: 2, currentLeg: 1, prevExpiry: EXP, legExpiry: EXP + DAY, capital6: 19_800_000n });
+    expect(dutiesFor(s, EXP + 1799, P)).toEqual([]);
+    expect(dutiesFor(s, EXP + 1800, P)).toEqual([{ fn: "enterLeg", streakId: 1n, slice: 0, why: expect.stringContaining("1/1") }]);
+  });
+  it("counts slices like the vault", () => {
+    expect(slicesFor(19_800_000n, 6, 12_000_000n)).toBe(1);
+    expect(slicesFor(23_999_999n, 6, 12_000_000n)).toBe(1);
+    expect(slicesFor(49_500_000n, 6, 12_000_000n)).toBe(4);
+    expect(slicesFor(72_000_000n, 6, 12_000_000n)).toBe(6);
+    expect(slicesFor(5_000_000_000n, 6, 12_000_000n)).toBe(6);
+    expect(slicesFor(5_000_000n, 6, 12_000_000n)).toBe(1);
+  });
+  it("never schedules a slice before the vault's notBefore", () => {
+    for (let n = 1; n <= 24; n++)
+      for (let k = 0; k < n; k++) expect(sliceDue({ start: 0, end: 3600, spaced: true }, k, n)).toBeGreaterThanOrEqual(Math.floor((k * 3600) / n));
   });
   it("settles a live leg after expiry", () => {
     expect(dutiesFor(sv({ status: 1 }), EXP + 10, P)).toEqual([]);
     expect(dutiesFor(sv({ status: 1 }), EXP + 60, P).map((d) => d.fn)).toEqual(["settleLeg"]);
+  });
+  it("matches StreakLogic.nextSettleTime", () => {
+    expect(nextSettleTime(EXP - 1)).toBe(EXP);
+    expect(nextSettleTime(EXP)).toBe(EXP + DAY);
+    expect(nextSettleTime(100)).toBe(21_600);
+  });
+  it("splits streaks between keeper shards", () => {
+    const one = { k: 0, n: 1 };
+    expect([1n, 2n, 3n].every((id) => inShard(id, one))).toBe(true);
+    expect([1n, 2n, 3n, 4n].filter((id) => inShard(id, { k: 1, n: 2 }))).toEqual([1n, 3n]);
   });
   it("chunks batches", () => {
     expect(chunks([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);

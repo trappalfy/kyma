@@ -178,13 +178,26 @@ describe("math units", () => {
     expect(formatFixed(1_234_500_000n, 6, 2, 2)).toBe("1,234.50");
   });
 
+  it("estimate reports what the per-leg cap moves to the bank", () => {
+    const P = DEFAULT_PARAMS;
+    const base = { openFeeBps: P.openFeeBps, bankBps: 0n, settleFeeBps: P.settleFeeEstBps, lot8: P.lot8, maxLegValue6: P.maxLegValue6 };
+    const px = [50_000_000n, 50_000_000n, 50_000_000n];
+    expect(estimateStreak({ ...base, stake6: 20_000_000n }, px).cappedToBank6).toBe(0n);
+    // 1,000 USDC: 990 after the fee, only 250 rides leg 1, 740 waits in the bank from the start
+    const big = estimateStreak({ ...base, stake6: 1_000_000_000n }, px);
+    expect(big.cappedToBank6 >= 740_000_000n).toBe(true);
+    expect(big.bankedBeforeLast6 >= 740_000_000n).toBe(true);
+  });
+
   it("validateBuild uses brief copy", () => {
     expect(validateBuild({ stake6: 10_000_000n, legs: 1 }).errors).toEqual([
       "A streak needs at least two legs.",
       "Stake at least 20 USDC.",
     ]);
-    expect(validateBuild({ stake6: 60_000_000n, legs: 6 }).errors).toEqual([
-      "Five legs is the limit.",
+    // no stake cap by default (owner decision 2026-12-10); the copy stays for a cap the admin may set later
+    expect(validateBuild({ stake6: 60_000_000n, legs: 6 }).errors).toEqual(["Five legs is the limit."]);
+    expect(validateBuild({ stake6: 1_000_000_000_000n, legs: 3 }).ok).toBe(true);
+    expect(validateBuild({ stake6: 60_000_000n, legs: 3, maxStakeNow6: 50_000_000n }).errors).toEqual([
       `The most you can stake right now is 50 USDC.`,
     ]);
     expect(validateBuild({ stake6: 30_000_000n, legs: 3 }, DEFAULT_PARAMS).ok).toBe(true);

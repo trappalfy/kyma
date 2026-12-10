@@ -27,7 +27,7 @@ struct Params {
     uint128 maxStake6;
     uint128 tvlCap6;
     uint128 maxLegValue6; // 0 = no cap
-    uint128 minSliceValue6; // 0 = always `rollSlices` slices
+    uint128 minSliceValue6; // each slice is at least this much (>= 11 USDC: HyperCore minimum order 10 USDC)
     uint128 gasTankMin; // HYPE wei
 }
 
@@ -162,7 +162,6 @@ interface IKymaVault {
     error TvlCapReached();
     error TooManyActive();
     error GasTankLow(uint256 balance, uint256 min);
-    error NoActivationBudget(uint256 feesAccrued6);
     error UnknownStreak(uint256 streakId);
     error BadStatus(StreakStatus status);
     error RegistryIsFrozen();

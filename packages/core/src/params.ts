@@ -22,13 +22,21 @@ export interface ProtocolParams {
   lot8: bigint;
 }
 
+/** "No limit" for a USDC cap (the vault compares against type(uint128).max). */
+export const NO_LIMIT_6 = (1n << 128n) - 1n;
+export const isNoLimit = (v6: bigint) => v6 >= NO_LIMIT_6;
+
+/**
+ * Owner decisions 2026-12-10: no stake cap and no TVL cap from day one. The per-leg cap stays: it is not a stake limit
+ * but the size the thin HIP-4 books can fill (phase 0 §5.2); anything above it waits in the bank and pays out at the end.
+ */
 export const DEFAULT_PARAMS: ProtocolParams = {
   openFeeBps: 100n,
   marketFeeBps: 50n,
   minStake6: 20_000_000n,
-  maxStake6: 50_000_000n, // canary
-  tvlCap6: 1_000_000_000n, // canary
-  maxActiveStreaks: 200,
+  maxStake6: NO_LIMIT_6,
+  tvlCap6: NO_LIMIT_6,
+  maxActiveStreaks: 1_000, // keeper capacity in one 06:00 roll window, not a money limit; raise with a second keeper shard
   minLegs: 2,
   maxLegs: 5,
   bankOptionsBps: [0n, 2_500n, 5_000n],
@@ -39,7 +47,7 @@ export const DEFAULT_PARAMS: ProtocolParams = {
   rollSlices: 6,
   minFillBps: 5_000n,
   minTimeToExpiryMin: 30,
-  maxLegValue6: 25_000_000_000n,
+  maxLegValue6: 250_000_000n, // 250 USDC per leg; raise with real fill data (admin setParams, no redeploy)
   settleFeeEstBps: 14n,
   lot8: 100_000_000n, // 1 share, observed on mainnet books/balances (phase 0)
 };
@@ -92,7 +100,7 @@ export function validateBuild(
   if (input.legs > params.maxLegs) errors.push("Five legs is the limit.");
   if (input.stake6 < params.minStake6) errors.push(`Stake at least ${fmt(params.minStake6)} USDC.`);
   const max = input.maxStakeNow6 ?? params.maxStake6;
-  if (input.stake6 > max) errors.push(`The most you can stake right now is ${fmt(max)} USDC.`);
+  if (!isNoLimit(max) && input.stake6 > max) errors.push(`The most you can stake right now is ${fmt(max)} USDC.`);
   if (input.tvlLeft6 !== undefined && input.stake6 > input.tvlLeft6) errors.push("Kyma is full for now. Try a smaller stake later.");
   return { ok: errors.length === 0, errors };
 }

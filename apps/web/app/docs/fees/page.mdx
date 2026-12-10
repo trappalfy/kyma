@@ -12,7 +12,7 @@ Every fee a streak can meet, who takes it and when. The app shows each one in th
 | Relay fee | Relay | From the live quote | When you pay from Elysium, or move money with Relay |
 | Network fees | The networks | Gas in HYPE | Each transaction you sign |
 | Market fee | Kyma | 0.5% of the sale price, paid by the seller | When a listing sells |
-| New account activation | HyperCore | 1 USDC | Paid by Kyma from its fees, never by you |
+| New account activation | HyperCore | 1 USDC | Only when a streak needs a new account. Kyma pays it from its budget; if that budget is empty, the streak pays it |
 
 ## Kyma's open fee
 
@@ -58,7 +58,9 @@ When a streak sells on the Kyma market, the seller pays 0.5% of the sale price t
 
 ## New account activation
 
-HyperCore charges 1 USDC the first time money arrives on a new account. When a streak needs a new account, Kyma pays this from the fees it has collected. It never comes out of your stake. Most streaks reuse an empty account from a pool, so it is rarely needed.
+HyperCore charges 1 USDC the first time money arrives on a new account. Most streaks reuse an empty account from a pool and pay nothing.
+
+When a streak needs a new account, Kyma pays the 1 USDC from its activation budget. Kyma's open fees land in that budget too. If the budget holds less than 1 USDC at that moment, your streak pays the 1 USDC itself. It comes off the stake together with the 1% fee, before leg 1 is bought. For a 20 USDC stake, 18.80 USDC would then go into play. The ticket shows the fees before you open.
 
 ## Leftovers are not fees
 

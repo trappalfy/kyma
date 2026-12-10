@@ -134,6 +134,7 @@ export const APP = {
   payFrom: "Pay from",
   payOptions: ["Elysium (via Relay)", "HyperEVM"] as const,
   leg1Price: "Leg 1 price",
+  leg1PriceEst: "Leg 1 price, est. (next market)",
   legsNPrice: (n: number) => `Legs 2 to ${n} price, est.`,
   allHit: "If every leg hits, est.",
   banked: "Banked if a leg misses",

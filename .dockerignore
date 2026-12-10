@@ -1,0 +1,31 @@
+# Build context for apps/*/Dockerfile is the repo root. Keep it small and secret-free.
+.git
+.github
+.railway
+.vercel
+.turbo
+**/.turbo
+**/node_modules
+**/.next
+**/dist
+**/out
+**/coverage
+**/*.log
+**/tsconfig.tsbuildinfo
+.DS_Store
+
+# secrets: never in an image (also apps/web/.env.local and friends)
+**/.env
+**/.env.*
+!.env.example
+
+# not needed by any service image
+contracts
+docs
+kyma-brief 2
+KYMA-BRIEF.md
+
+# local runtime data
+apps/indexer/data
+apps/keeper/plans
+apps/web/geo

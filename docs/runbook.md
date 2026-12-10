@@ -1,7 +1,11 @@
 # Kyma runbook
 
 What to do when something breaks, and the order of the mainnet deploy. Written for whoever is on call: the owner, or
-someone the owner trusts with the Safe.
+someone the owner trusts with the admin wallet.
+
+**Admin = the owner wallet** `0x98036E3abe4A436eAEa858C5Ff8f8Af7D21D4694` on both chains (owner decision 2026-12-10, an
+EOA, no Safe for now). Wherever this runbook says "the Safe", read "the admin wallet". If ownership later moves to a Safe
+(`transferOwnership` + `acceptOwnership`), the steps stay the same.
 
 **Rule above everything here:** every mainnet transaction needs the owner's explicit yes for that specific action,
 with the network, the key, the cost and a simulation. That includes the "fix" transactions in this runbook. The keeper in
@@ -12,7 +16,7 @@ with the network, the key, the cost and a simulation. That includes the "fix" tr
 | Source | What it tells you |
 |---|---|
 | `kyma.fun/status`, or `GET {INDEXER_URL}/status` | Indexer health, today's markets, contract addresses, keeper mode and last heartbeat, registry mismatches |
-| Alert webhook (`ALERT_WEBHOOK_URL`) | Every alert below, deduplicated per hour |
+| Keeper and indexer logs (`railway logs --service keeper`, `--service indexer`) | Every alert below as an `ALERT` line. There is no webhook (owner decision 2026-12-10); `ALERT_WEBHOOK_URL` can still be set later for Discord or Telegram |
 | Keeper log and `apps/keeper/plans/*.json` | Every planned call with its reason, simulation results, book probes, open tickets, balance checks |
 | HyperEVM explorer, Elysium explorer | Contract calls, retryable tickets (`ArbRetryableTx` at `0x…006E` on Elysium) |
 | `app.hyperliquid.xyz/explorer` | A streak's HyperCore account: USDC and outcome shares |
@@ -100,46 +104,77 @@ keeper is always safe: every call it makes is idempotent or reverts harmlessly.
 
 ## 2. RPC
 
-The public HyperEVM RPC rate-limits bursts of `eth_getLogs` (`-32005`). The indexer and keeper scan in spans of 500 blocks
-with pauses (`INDEXER_LOG_SPAN`, `INDEXER_LOG_PACE_MS`, `KEEPER_LOG_SPAN`) and back off on errors. For production use a
-dedicated RPC [OWNER] and set `HYPEREVM_RPC_URL` and `ELYSIUM_RPC_URL`.
+Owner decision 2026-12-10: spend as little as possible. Helius was considered and does not fit: it serves Solana only,
+not HyperEVM or Elysium.
 
-## 3. Keeper dry run: 3 days, run by the owner
+- **Keeper:** a free Alchemy app with HyperEVM and Elysium mainnet enabled (30M compute units a month, no card) first,
+  the public RPC second: `HYPEREVM_RPC_URL=https://hyperliquid-mainnet.g.alchemy.com/v2/<key>,https://rpc.hyperliquid.xyz/evm`
+  and the same for `ELYSIUM_RPC_URL`. Several URLs, comma separated: the first serves, the next take over on errors. The
+  keeper ticks every 60 s when nothing is due and every 15 s around the 06:00 roll and open entry windows
+  (`KEEPER_IDLE_TICK_MS`, `KEEPER_TICK_MS`): about 25k calls a day, roughly 20M compute units a month.
+- **Indexer:** the public RPC first, Alchemy second. Its log polling every 4 s would use the whole free budget alone.
+- **Site:** the public RPCs, called from each visitor's browser (their own rate limit). Never put a URL with an API key
+  into a `NEXT_PUBLIC_*` variable.
 
-Brief §13 asks for 3 days of `KEEPER_MODE=dry` on live mainnet data before the deploy. It has to run on the keeper machine;
-it could not finish inside the build session.
+The public HyperEVM RPC allows about 100 requests a minute per IP and rate-limits bursts of `eth_getLogs` (`-32005`).
+The indexer and keeper scan in spans of 500 blocks with pauses (`INDEXER_LOG_SPAN`, `INDEXER_LOG_PACE_MS`,
+`KEEPER_LOG_SPAN`) and back off on errors.
 
-```sh
-pnpm install
-pnpm --filter @kyma/indexer start        # terminal 1, http://localhost:8787/status
-pnpm --filter @kyma/keeper start         # terminal 2, KEEPER_MODE=dry (default)
-```
+## 3. Keeper dry run: one roll window (owner decision 2026-12-10)
 
-Check once a day, best between 06:00 and 07:00 UTC:
+Brief §13 asked for 3 days of `KEEPER_MODE=dry`. The owner shortened it to a short check:
+
+1. One dry tick against mainnet: done 2026-12-10 08:44 UTC. All four daily markets found (BTC, ETH, SOL, HYPE, expiry
+   2026-12-11 06:00 UTC), registry plan printed, books probed: 20 to 1,000 USDC filled 98 to 100% on every side,
+   5,000 USDC 76 to 100%.
+2. One roll window, 05:50 to 07:15 UTC on 2026-12-11, dry, on the build machine: registry plan at 06:00 and the book
+   probes in the thinnest minutes. Plans are kept for the go/no-go.
+3. After the contracts are deployed: the keeper on Railway stays `dry` for one more 06:00 window with the real registry
+   and vault (simulated calls, no reverts), then the owner switches it to `live`.
+
+What to look at in each plan (`apps/keeper/plans/*.json`, or the `railway logs` output):
 
 1. The keeper finds all four daily markets and its registry plan equals `outcomeMeta` (no `MISMATCH` notes).
-2. Book probes during the roll window: how much of 20, 50, 200, 1,000 and 5,000 USDC would fill, at what average price.
+2. Book probes during the roll window: how much of 20, 50, 250, 1,000 and 5,000 USDC would fill, at what average price.
 3. No `tick-failed` alerts; `/status` shows a fresh keeper heartbeat.
-
-Keep the plans folder; summarise depth and fill in `docs/keeper-dry-run.md` for the go/no-go.
 
 ## 4. Mainnet deploy (phase 5)
 
 Each numbered step is a separate approval. Simulate, show the owner the output and the cost, wait for the yes.
 
-**Before step 1:** owner decisions from brief §14 are made; Safes exist on HyperEVM and Elysium; `.env` has
-`ADMIN_SAFE_HYPEREVM`, `ADMIN_SAFE_ELYSIUM`, `TREASURY_ADDRESS`, `KEEPER_ADDRESS`, canary limits (`MAX_STAKE_USDC=50`,
-`TVL_CAP_USDC=1000`, `MAX_LEG_VALUE_USDC=250`); the open checks in `docs/security-review.md` are closed.
+**Before step 1:** owner decisions from brief §14 are made (done 2026-12-10, see `docs/security-review.md` §7); `.env`
+has the owner wallet in `ADMIN_SAFE_HYPEREVM`, `ADMIN_SAFE_ELYSIUM` and `TREASURY_ADDRESS`, the generated deployer and
+keeper keys (`DEPLOYER_ADDRESS`, `KEEPER_ADDRESS`), limits `MAX_STAKE_USDC=0`, `TVL_CAP_USDC=0` (no limit),
+`MAX_LEG_VALUE_USDC=250`, `MAX_ACTIVE_STREAKS=1000`, `MIN_SLICE_VALUE_USDC=12`, `GAS_TANK_MIN_HYPE=0.1`, the RPC of §2;
+the open checks in `docs/security-review.md` are closed. Funded (minimum, owner decision: spend as little as possible):
+
+| Wallet | Network | Amount | For |
+|---|---|---|---|
+| deployer | HyperEVM | 0.01 HYPE | 10.8M gas; about 0.0012 HYPE at 0.104 gwei, the rest is headroom for a big-block fee spike |
+| deployer | HyperCore | 2 USDC (spot send from the owner) | the address must exist on HyperCore to switch on big blocks; the first transfer to a new account costs 1 USDC |
+| deployer | Elysium | 0.006 HYPE | 6.8M gas at 0.5 gwei = 0.0034 HYPE |
+| keeper | HyperEVM | 0.05 HYPE | registry writes and streak calls: about 0.0003 HYPE per small 3-leg streak |
+| keeper | Elysium | 0.003 HYPE | redeeming a stuck retryable by hand, about 0.0002 HYPE each |
+| owner | HyperEVM | 0.15 HYPE + gas | the gas tank (step 6) and `initialize` |
+
+Leftovers on the deployer can be sent back after the deploy.
+
+Dry runs on 2026-12-10 against mainnet state: HyperEVM 10.77M gas (registry `0x0141…663C`, vault `0xA1e2…0e9B` at deployer
+nonce 0), Elysium 6.83M gas. Total well under 0.01 HYPE at current gas prices.
 
 1. **Big blocks for the deployer.** `KymaVault` needs about 7.3M gas; HyperEVM small blocks carry 3M. Switch the deployer to big blocks with the HyperCore action `evmUserModify { usingBigBlocks: true }` [VERIFY the exact steps on the day].
-2. **HyperEVM contracts:** `cd contracts/hyperevm && forge script script/Deploy.s.sol --rpc-url $HYPEREVM_RPC_URL` (simulation), then the same with `--broadcast` and the deployer key after the yes. About 10.6M gas: StreakLogic, OutcomeRegistry, KymaVault. Write `NEXT_PUBLIC_VAULT_ADDRESS`, `NEXT_PUBLIC_REGISTRY_ADDRESS` and `HYPEREVM_FROM_BLOCK` to `.env`.
+2. **HyperEVM contracts:** `cd contracts/hyperevm && forge script script/Deploy.s.sol --rpc-url $HYPEREVM_RPC_URL --sender $DEPLOYER_ADDRESS` (simulation), then the same with `--broadcast --private-key $DEPLOYER_PRIVATE_KEY` after the yes. Export the root `.env` into the shell first (for example `node --env-file=../../.env` wrapping `forge`), since Foundry only reads a `.env` next to `foundry.toml`. About 10.6M gas: StreakLogic, OutcomeRegistry, KymaVault. Write `NEXT_PUBLIC_VAULT_ADDRESS`, `NEXT_PUBLIC_REGISTRY_ADDRESS` and `HYPEREVM_FROM_BLOCK` to `.env`.
 3. **Deployer back to small blocks** (optional).
 4. **Elysium contracts:** `cd contracts/elysium && forge script script/Deploy.s.sol --rpc-url $ELYSIUM_RPC_URL`, then `--broadcast` after the yes. About 6.8M gas: KymaArt, KymaStreaks, KymaMarket. Write `NEXT_PUBLIC_STREAKS_ADDRESS`, `NEXT_PUBLIC_MARKET_ADDRESS` and `ELYSIUM_FROM_BLOCK`.
-5. **Initialize:** the HyperEVM Safe calls `KymaVault.initialize(KymaStreaks)`. Rerun the HyperEVM script without `--broadcast` to print the calldata.
-6. **Gas tank:** send HYPE to the vault (amount [OWNER]).
-7. **Activation budget:** approve and call `fundActivation(amount6)` (1 USDC per new streak account) [OWNER: who funds].
+5. **Initialize:** the owner wallet calls `KymaVault.initialize(KymaStreaks)` on HyperEVM (one transaction signed in the owner's own wallet). Rerun the HyperEVM script without `--broadcast` to print the calldata.
+6. **Gas tank:** send HYPE to the vault. Opens pause below `GAS_TANK_MIN_HYPE` (0.1, enough for about 20 streaks in flight). The tank only pays retryables to
+   Elysium and nothing can withdraw it, so send little and top up: 0.15 HYPE to start. Each message takes
+   gasLimit x maxFee (400k x 1 gwei = 0.0004 HYPE; a push of n updates takes (400k + 200k n) x 1 gwei); the unused part,
+   about 75%, is refunded to the treasury on Elysium. A small 3-leg streak takes about 0.005 HYPE from the tank and
+   really spends about 0.0002. The keeper alerts when the tank is below the minimum.
+7. **Activation budget (optional):** approve and call `fundActivation(amount6)`. Open fees refill it, and when it is empty a streak pays its own 1 USDC activation, so opens never stop. A few USDC (for example 5) only spares the first users that 1 USDC.
 8. **Check:** `/status` shows the contracts; the keeper (still `dry`) simulates its calls without reverts; the next 06:00 UTC registry plan is correct.
-9. **Keeper live:** the owner sets `KEEPER_MODE=live` with `KEEPER_PRIVATE_KEY` on the keeper machine.
+9. **Keeper live:** the owner sets `KEEPER_MODE=live` and the sealed `KEEPER_PRIVATE_KEY` on the Railway keeper service (`docs/deploy-railway.md`). The keeper batches vault calls through Multicall3. If one keeper cannot finish the 06:00 window (watch the plan logs), start a second one with `KEEPER_SHARD=1/2` (and the first with `0/2`); shard 0 keeps the registrar key.
 10. **Docs and app:** the addresses come from `.env` (`NEXT_PUBLIC_*`); redeploy the site. `NEXT_PUBLIC_APP_LIVE` stays `false`.
 
 ## 5. First streaks and launch (phases 6 and 8)

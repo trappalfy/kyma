@@ -91,7 +91,7 @@ USDC in a streak can move only along these routes:
 6. `KymaVault` sends it through the canonical bridge to `KymaStreaks` on Elysium. The bridge and `KymaStreaks` addresses are fixed at setup and cannot change.
 7. `KymaStreaks` pays it to the token's holder on Redeem.
 
-Collected fees follow two routes only: to Kyma's treasury, or to pay the 1 USDC activation of a new streak account. Nothing else in the code moves USDC.
+Collected fees follow two routes only: to Kyma's treasury, or to pay the 1 USDC activation of a new streak account. When that budget is empty, a streak that needs a new account pays its own activation from its stake, and the 1 USDC goes to HyperCore with the deposit. Nothing else in the code moves USDC.
 
 ## The gas tank
 

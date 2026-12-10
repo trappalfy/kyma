@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { useEffect, useRef, useState } from "react";
 import { useAccount, useSwitchChain } from "wagmi";
+import { useWallet } from "@/lib/wallet";
 import { Wordmark } from "@/components/site/SiteHeader";
 import { APP } from "@/lib/copy";
 import { ELYSIUM, HYPEREVM } from "@/lib/wagmi";
@@ -36,24 +37,69 @@ export function NetworkChip() {
 }
 
 export function WalletButton({ full = false }: { full?: boolean }) {
+  const { address, isConnected } = useAccount();
+  const wallet = useWallet();
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  if (!mounted || !wallet.ready) return <span className={`skeleton inline-block h-10 ${full ? "w-full" : "w-36"}`} aria-hidden />;
+  if (!isConnected || !address)
+    return (
+      <button type="button" className={`btn btn-primary h-10 ${full ? "w-full" : ""}`} onClick={wallet.connect} data-tour="connect">
+        {APP.connect}
+      </button>
+    );
   return (
-    <ConnectButton.Custom>
-      {({ account, chain, openAccountModal, openConnectModal, mounted }) => {
-        const ready = mounted;
-        if (!ready) return <span className="skeleton inline-block h-10 w-36" aria-hidden />;
-        if (!account || !chain)
-          return (
-            <button type="button" className={`btn btn-primary h-10 ${full ? "w-full" : ""}`} onClick={openConnectModal} data-tour="connect">
-              {APP.connect}
-            </button>
-          );
-        return (
-          <button type="button" className={`btn btn-secondary h-10 tnum ${full ? "w-full" : ""}`} onClick={openAccountModal}>
-            {account.displayName}
+    <div ref={box} className={`relative ${full ? "w-full" : ""}`}>
+      <button
+        type="button"
+        className={`btn btn-secondary h-10 tnum ${full ? "w-full" : ""}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {address.slice(0, 6)}...{address.slice(-4)}
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-12 z-50 min-w-[220px] border border-ink bg-foam p-1 text-[15px]">
+          <button
+            type="button"
+            role="menuitem"
+            className="block w-full px-3 py-2.5 text-left hover:bg-foam-2"
+            onClick={() => {
+              void navigator.clipboard?.writeText(address);
+              setOpen(false);
+            }}
+          >
+            Copy address
           </button>
-        );
-      }}
-    </ConnectButton.Custom>
+          <button
+            type="button"
+            role="menuitem"
+            className="block w-full px-3 py-2.5 text-left hover:bg-foam-2"
+            onClick={() => {
+              wallet.disconnect();
+              setOpen(false);
+            }}
+          >
+            Disconnect
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

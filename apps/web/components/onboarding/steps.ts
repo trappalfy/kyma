@@ -39,7 +39,8 @@ export const TOURS: Record<"build" | "streaks" | "market" | "feed", TourStep[]> 
       title: "Your legs",
       body: [
         "A streak has 2 to 5 calls, one per day. Each call is a leg.",
-        "Leg 1 is bought right away at today's price. Later legs are bought at 06:00 UTC on their day, so their price is marked est. for estimate.",
+        "Leg 1 is bought right away at today's price. Late in the day, when today's market is nearly decided, leg 1 waits for the next 06:00 UTC roll instead; the ticket tells you which.",
+        "Later legs are bought at 06:00 UTC on their day, so their price is marked est. for estimate.",
       ],
     },
     {

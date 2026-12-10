@@ -97,7 +97,7 @@ export function SiteHeader({ heroGrid = true }: { heroGrid?: boolean }) {
           >
             {ticker && (
               <a
-                href={`${ENV.elysiumExplorer}/token/${ENV.tokenCa}`}
+                href={ENV.tokenUrl || `${ENV.elysiumExplorer}/token/${ENV.tokenCa}`}
                 className="btn btn-secondary hidden h-11 sm:inline-flex"
                 target="_blank"
                 rel="noreferrer"

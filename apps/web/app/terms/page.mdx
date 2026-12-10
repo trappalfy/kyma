@@ -1,0 +1,126 @@
+import { LegalPage } from "@/components/site/LegalPage";
+
+export const metadata = { title: "Terms" };
+
+<LegalPage title="Terms" updated="10 December 2026">
+
+These terms cover your use of the Kyma website at kyma.fun and the Kyma app (together, "the interface"). "Kyma", "we" and "us" mean the people who build and run the interface. By using the interface you agree to these terms. If you do not agree, do not use it.
+
+> **The short version.** Kyma is software. You keep your own wallet and keys. A streak can lose its whole stake, so only use money you can afford to lose. The contracts have had no external security audit and cannot be changed. The app is not available in the United States and some other regions. Nothing here is financial advice.
+
+## What Kyma is
+
+Kyma is an interface to smart contracts on two blockchains: HyperEVM (chain 999) and Elysium (chain 99901). The contracts buy daily outcome markets on Hyperliquid (HIP-4 markets) on BTC, ETH, HYPE and SOL.
+
+- A **streak** is a series of 2 to 5 calls, one per day. Each call is a **leg**: up or down on one asset's daily market.
+- When a leg is right, what it won rides into the next leg. When a leg is wrong, the streak ends and the money in that leg is gone.
+- Your streak is a token (ERC-721) on Elysium. You can hold it until it pays out, or sell it on the Kyma market before then.
+- Kyma does not run the markets. Hyperliquid lists, prices and settles them. Kyma's contracts follow Hyperliquid's result.
+- Kyma is non-custodial. We never hold your keys, and no one at Kyma can move money out of your wallet.
+
+The contracts are **immutable**: there is no proxy and no upgrade path. Not even we can change their code. A bug can only be fixed by deploying new contracts.
+
+## Who can use Kyma
+
+You may use the interface only if all of these are true:
+
+- You are at least 18 years old and can legally agree to these terms where you live.
+- You are not a resident of, located in, or organised in a restricted region (listed below).
+- You are not on a sanctions list (for example the UN, US, EU or UK lists), and you are not acting for someone who is.
+- Using outcome markets, crypto assets and this interface is legal for you where you are. Rules differ from country to country, and it is your job to check yours.
+
+**Restricted regions:** the United States and its territories; Cuba; Iran; North Korea; Syria; the Crimea, Donetsk and Luhansk regions of Ukraine; and any other place where using outcome markets or this interface is not allowed for you.
+
+We check where visitors come from by their IP address and block the app for some regions. That check is not perfect. Getting past it does not mean you are allowed to use Kyma. Do not use a VPN or any other tool to get around it.
+
+## Your wallet
+
+- You connect your own wallet. We never see or hold your keys or seed phrase. We cannot reverse a transaction, refund a mistake or recover a lost key.
+- You sign every transaction yourself, in your wallet. Read what you sign.
+- You pay the network fees (gas) for your own transactions.
+- Keeping your device, wallet and keys safe is up to you. If someone gets your keys, they get your streaks.
+
+## Fees
+
+| Fee | How much | When |
+| --- | --- | --- |
+| Open fee | 1% of the stake | When a streak opens |
+| Market fee | 0.5% of the sale price, taken from what the seller receives | When a streak token is sold on the Kyma market |
+| Account activation | 1 USDC | Only when a streak needs a new HyperCore account and Kyma's activation budget is empty; then it comes out of the stake |
+| Network fees | Set by each network | Every transaction you send |
+| Relay fee | Shown by Relay before you confirm | Only when you pay from another chain |
+
+The app shows the fees before you confirm. The contracts cap the open fee and the market fee at 2% each. A new market fee only applies to listings made after the change.
+
+## How a streak works, in numbers
+
+- The smallest stake is 20 USDC. There is no largest stake.
+- At most 250 USDC rides on a single leg, because the daily markets are thin. The rest waits in your bank and is paid out at the end.
+- Legs roll once a day, from 06:00 UTC. Each leg is bought within a price range and a price limit, in one or more orders over the first hour.
+- If not enough of a leg can be bought, the streak closes and pays out what it holds.
+
+## Risks
+
+Read the [risks page](/docs/risks) before you open a streak. The main ones:
+
+- **You can lose your whole stake.** Most streaks lose. A streak with more legs is less likely to win.
+- **Settlement is Hyperliquid's.** If Hyperliquid settles a market wrongly, halts it, delists it or changes its rules, your streak follows what happened on Hyperliquid.
+- **Thin order books.** Legs are bought into markets that have just opened. Prices can be worse than you expect, and a leg may not fill.
+- **Smart contract risk.** The contracts may have bugs. They have had no external security audit. They cannot be patched.
+- **Delays between chains.** Messages and payouts between HyperEVM and Elysium travel through a bridge and can be late. A payout can take time to arrive.
+- **The keeper.** A bot we run writes each day's markets and buys legs. If it is down or late, a leg can be missed. The streak then closes and pays back what it holds.
+- **Other services.** Hyperliquid, HyperEVM, Elysium, Relay, RPC nodes and wallets are run by others and can fail.
+- **The market for streak tokens.** No one has to buy your token, and its price can fall to zero.
+- **Law and tax.** Rules on outcome markets and crypto can change and may affect you. Taxes are your responsibility.
+
+## What the admin can and cannot do
+
+The contracts have an admin: the Kyma owner wallet. It can:
+
+- pause new streaks, or pause everything;
+- change parameters only inside hard limits written into the contracts (fees, price limits, stake and leg limits, timing);
+- freeze the daily market registry if a wrong market was written;
+- set the treasury address that receives fees.
+
+It cannot take or move the money of a streak. A pause can delay legs and payouts.
+
+## No advice
+
+Nothing in the interface is financial, investment, legal or tax advice. Examples, odds, past results and numbers in the app explain how Kyma works. They do not predict what your streak will do.
+
+## What you must not do
+
+- Use Kyma to break sanctions or any other law, or to move money that comes from crime.
+- Get around the region check with a VPN, a proxy or any other tool.
+- Manipulate markets, for example by trading with yourself or placing orders you do not mean to fill.
+- Exploit a bug to take money that is not yours. If you find a bug, tell us on [X](https://x.com/kymafun).
+- Attack or overload the interface, or use it in a way that harms other users.
+- Use the Kyma name or look to mislead people.
+
+## Changes to the interface
+
+The interface is provided as it is and when it is available. We can change it, pause it, stop it, or block access to it, at any time and without notice. If the interface goes away, the contracts keep running on chain: your streak token stays in your wallet, and you can reach the contracts with other tools.
+
+## No warranty
+
+The interface and the contracts are provided "as is" and "as available", without warranties of any kind, express or implied. That includes any warranty of fitness for a purpose, of being free of errors, or of working without interruption.
+
+## Limits on our liability
+
+As far as the law allows, Kyma and the people who build it are not liable for any loss that comes from using the interface or the contracts. That includes lost stakes, missed legs, lost profits, bugs, delays, failures of other services, and lost or stolen keys. Where the law does not allow us to exclude liability, our total liability to you is limited to the fees you paid to Kyma in the 12 months before your claim.
+
+If you break these terms or the law, and someone makes a claim against us because of it, you agree to cover our costs from that claim.
+
+## Changes to these terms
+
+We may update these terms. The date at the top shows the latest version. We announce bigger changes on [X](https://x.com/kymafun). If you keep using the interface after a change, you accept the new terms.
+
+## Law and disputes
+
+These terms do not yet name a company or a governing law. Laws that protect you where you live still apply. If you have a problem with Kyma, contact us first and we will try to settle it in good faith.
+
+## Contact
+
+On X: [@kymafun](https://x.com/kymafun).
+
+</LegalPage>

@@ -16,6 +16,8 @@ export const SYSTEM = {
     elyOutbox: "0xeC6B106DfA14428FE5Eec2a4065a7be599f02728",
     elyGatewayRouter: "0x5D24f760DD7664b4214bDD4B04a3f62B9edd68c0",
     elyErc20Gateway: "0xd97B30dE0bA0C2eAeE942afce77530e06c5F122c",
+    /** canonical Multicall3, bytecode checked on HyperEVM 2026-12-10; the keeper batches vault calls through it */
+    multicall3: "0xcA11bde05977b3631167028862bE2a173976CA11",
   },
   elysium: {
     usdc: "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65",

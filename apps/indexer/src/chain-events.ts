@@ -6,7 +6,7 @@
  * and a restart that replays a block range rewrites the same rows. Feed ids are per log, so replays don't duplicate.
  * The public RPC rate limits bursts of getLogs (-32005): spans stay small and requests are spaced out.
  */
-import { createPublicClient, http, parseEventLogs, type Abi, type Address, type Log, type PublicClient } from "viem";
+import { createPublicClient, parseEventLogs, type Abi, type Address, type Log, type PublicClient } from "viem";
 import { UNDERLYINGS } from "@kyma/core";
 import {
   elysium,
@@ -15,6 +15,7 @@ import {
   kymaStreaksAbi,
   kymaVaultAbi,
   outcomeRegistryAbi,
+  rpcTransport,
   withRpc,
   type FeedEventDto,
   type ListingDto,
@@ -56,11 +57,11 @@ class Indexer {
   ) {
     this.hyper = createPublicClient({
       chain: withRpc(hyperEvm, config.hyperEvmRpc),
-      transport: http(config.hyperEvmRpc, { retryCount: 3, retryDelay: 1200 }),
+      transport: rpcTransport(config.hyperEvmRpc, hyperEvm, { retryCount: 3, retryDelay: 1200 }),
     }) as PublicClient;
     this.ely = createPublicClient({
       chain: withRpc(elysium, config.elysiumRpc),
-      transport: http(config.elysiumRpc, { retryCount: 3, retryDelay: 1200 }),
+      transport: rpcTransport(config.elysiumRpc, elysium, { retryCount: 3, retryDelay: 1200 }),
     }) as PublicClient;
   }
 

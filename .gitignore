@@ -17,4 +17,7 @@ contracts/*/broadcast/
 # local data
 apps/indexer/data/
 apps/keeper/plans/
-.vercel
+# IP country database for the region check (downloaded by apps/web/scripts/fetch-geoip.mjs)
+apps/web/geo/
+
+.next-*/

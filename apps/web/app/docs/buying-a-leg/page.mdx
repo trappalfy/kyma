@@ -4,10 +4,11 @@ Every leg is bought on HyperCore's real order books. This page explains when leg
 
 ## When legs are bought
 
-- **Leg 1** is bought right after your streak opens, on today's market, at its current price. This only happens if at least 30 minutes remain before that market expires at 06:00 UTC. If less time is left, leg 1 waits for the next roll and is bought on the new day's market. Until then the streak shows Pending.
+- **Leg 1** is bought right after your streak opens, on today's market, at its current price. This happens within one hour of opening, and only if at least 30 minutes remain before that market expires at 06:00 UTC and the price is between 0.10 and 0.85.
+- **If leg 1 cannot be bought then**, it waits for the next roll. This is common in the evening, when today's markets are nearly decided and their prices sit above 0.85 or below 0.10. The streak shows Pending, and leg 1 is bought in the next roll window on the new day's market, in slices like every other leg. If the price of today's market swings back later that evening, the streak still waits: it does not jump back into today's market.
 - **Legs 2 to 5** are bought in the roll window, right after the previous leg settles at 06:00 UTC.
 
-Leg 1 follows the same price rules as every other leg.
+Leg 1 follows the same price rules as every other leg. The builder tells you before you open whether leg 1 is bought now or at the next roll.
 
 ## The roll window
 
@@ -22,9 +23,19 @@ During the window the app shows "Rolling into today's markets" with the time lef
 
 ## Slices
 
-Every streak rolls at the same moment, into markets that have just opened. The books can be thin. So Kyma does not buy a leg in one go. It splits the leg's money into 6 slices and spreads them across the window.
+Every streak rolls at the same moment, into markets that have just opened. The books can be thin. So Kyma does not buy a big leg in one go. It splits the leg's money into up to 6 slices and spreads them across the window.
 
-Counting from 0, slice number k can go out no earlier than 06:00 UTC plus k times 10 minutes. So the first slice can go at 06:00 and the sixth at 06:50. Each slice is sent only once.
+Each slice is at least 12 USDC, because Hyperliquid does not accept orders under 10 USDC. So the number of slices depends on the leg:
+
+| Money on the leg | Slices |
+|---|---|
+| under 24 USDC | 1 |
+| 24 to 71 USDC | 2 to 5 |
+| 72 USDC or more | 6 |
+
+The contract lets slice number k (counting from 0) go out no earlier than 06:00 UTC plus k sixths of the hour. The keeper waits a little longer, because the first minutes after 06:00 are the thinnest: with 6 slices they go at about 06:09, 06:17, 06:26, 06:34, 06:43 and 06:51, and a one-slice leg is bought at 06:30. Each slice is sent only once.
+
+When leg 1 is bought right after the open, its slices go out one after another without waiting, since there is no roll rush at that moment.
 
 ## The price limit
 
@@ -66,13 +77,15 @@ If less than 50% of the leg's money has been spent by the end of the window, the
 
 ## Price out of bounds
 
-If the best ask stays above 0.85 or below 0.10 for the whole window, nothing is bought. The streak goes to Closing and pays out its current value: the USDC it holds plus anything banked.
+If the best ask stays above 0.85 or below 0.10 for the whole window, nothing is bought. The streak is Closed and pays out its current value: the USDC it holds plus anything banked. For leg 1 this means the stake minus the open fee.
 
-You see these bounds before you open. If a call is too expensive right now, the builder tells you, for example: "BTC Up costs more than 0.85 right now. Pick another call or wait for the next roll."
+For leg 1 there are two chances: the hour after you open, then the next roll window. The streak closes only if both pass with nothing bought.
+
+You see these bounds before you open. If leg 1 is out of bounds right now, the builder does not stop you. It tells you that leg 1 waits for the next roll and prices it like the later legs.
 
 ## The leg size cap
 
-One leg can carry at most 25,000 USDC. If a streak's money for the next leg is more than that, the extra goes to Bank by itself and stops riding. This keeps a single streak from buying deep into a thin book. See [Bank](/docs/bank).
+One leg can carry at most 250 USDC. The daily books are thin, so a bigger leg would mostly not fill. If a streak's money for a leg is more than that, the extra goes to Bank by itself and stops riding. It is not lost: it is paid out with the streak at the end. This is not a limit on your stake, which has no cap. The admin can raise the leg cap as the books grow, without a new contract. See [Bank](/docs/bank).
 
 ## Who sends these calls
 

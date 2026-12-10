@@ -50,7 +50,7 @@ open fee floor, bank floor. `StreakMath.sol` must match `packages/core/vectors/*
 
 ### `KymaVault` (immutable, no proxy)
 
-Roles: `admin` (Safe, two-step transfer), `registrar` (keeper key, only for `OutcomeRegistry`). Everything else permissionless.
+Roles: `admin` (owner wallet, an EOA by owner decision 2026-12-10; two-step transfer, so it can move to a Safe later), `registrar` (keeper key, only for `OutcomeRegistry`). Everything else permissionless.
 
 Storage per streak (`streakId` = sequential from 1):
 ```
@@ -69,11 +69,16 @@ Functions:
   `activeStreaks < maxActive`; not `pausedOpens`/`pausedAll`; gas tank `address(this).balance ≥ gasTankMin` (else revert, UI shows paused).
 - Fee: `fee6 = stake6 * openFeeBps / 10000` -> `feesAccrued6`. Capital `C_1 = stake6 - fee6`.
 - Clone: pop free clone from pool, else `Clones.clone(accountImpl)` and pay the **1 USDC activation from `feesAccrued6`**
-  (revert `NoActivationBudget` if not enough; admin/anyone can top up with `fundActivation(amount6)`) [OWNER: who funds].
+  (open fees land there too; anyone can top up with `fundActivation(amount6)`). If the budget is below 1 USDC the streak
+  pays the activation itself: `fee6 += 1 USDC`, `C_1 = stake6 - fee6`, so opens never stop (owner decision 2026-12-10).
 - Clone deposits `C_1` (+1 USDC if new) to HyperCore via CoreDepositWallet.
 - Sends retryable `KymaStreaks.mint(owner, streakId, legsPacked, nLegs, stake6, bankBps, account)` to Elysium.
 - `enterLeg(streakId, uint8 slice)`: permissionless. Leg market comes from `OutcomeRegistry` (day, underlying).
-  Leg 1: any time while `expiry - now ≥ minTimeToExpiry`, else wait for the roll window of the next day.
+  Leg 1: within one roll window after the open while `expiry - now ≥ minTimeToExpiry` (today's market, slices sent
+  right away). If it could not start then (evening: price out of bounds or too close to expiry) it waits in `Pending`
+  for the next roll window `[nextSettleTime(openTime), +rollWindowMin)` and takes that day's market with spaced slices,
+  like every other leg (owner decision 2026-12-10, phase 0 rec 5). A price swing back into bounds later the same
+  evening cannot pull it into today's market.
   Legs 2+: only inside the roll window `[settleTime, settleTime + rollWindowMin)`; slice k not before `windowStart + k*window/slices`.
   Limit price computed **on chain** from BBO ask: `min(ask*(1+slipBps), maxLegPx)`, 5 sig figs; revert if `ask > maxLegPx` or `ask < minLegPx` or ask==0.
   Size: `floorLot((capitalForSlice6 * 1e10) / limitPx8)`; cloid = `uint128(uint256(keccak256(streakId, leg, slice)))`. Each slice once.
@@ -82,7 +87,8 @@ Functions:
   `px8 = cost8*1e8/shares8`. Allowed after at least one slice and a later block. After window end (or after all slices):
   if `cost8 < minFillBps * capital` -> `Closing` (bought shares play out, then everything pays); if no shares and price stayed out of bounds -> `Closing`.
   Else `Live`.
-- `markOutOfBounds(streakId)`: anyone, after window end with zero fills -> `Closing` (no shares) and immediately payable.
+- `markOutOfBounds(streakId)`: anyone, after window end with zero fills -> `Closed` (no shares) and immediately payable.
+  For `Pending` the window end is the end of the first roll window after the open (`nextSettleTime(openTime) + rollWindow`).
 - `settleLeg(streakId)`: after expiry: outcome token balance must be 0 (HyperCore auto-settled). `payout8 = usdcNow - usdcAfterEntry`.
   Result: 0 -> miss; `≥ 0.9*shares` -> hit; else partial. Then core math: `T = payout + rest`; last leg or miss -> finished
   (`Won`/`Busted`/`Closed`); else bank `b*T`, `C_{i+1} = T - bank`, apply `maxLegValue` (excess to bank), status `Rolling` for next day.

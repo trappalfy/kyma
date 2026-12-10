@@ -52,6 +52,9 @@ contract KymaVault is IKymaVault, Ownable2Step, ReentrancyGuard {
     uint64 public constant MAX_RETRY_GAS_LIMIT = 30_000_000;
     uint64 public constant MAX_RETRY_GAS_PER_UPDATE = 2_000_000;
     uint128 public constant MAX_RETRY_FEE_PER_GAS = 1_000 gwei;
+    /// HyperCore rejects orders under 10 USDC (size x price). A slice of at least 11 USDC stays above it after the
+    /// size is floored to whole shares at a limit price of at most 0.95.
+    uint128 public constant MIN_SLICE_FLOOR6 = 11_000_000;
 
     // ---------------------------------------------------------------- immutables and storage
 
@@ -173,7 +176,8 @@ contract KymaVault is IKymaVault, Ownable2Step, ReentrancyGuard {
         emit FeesWithdrawn(to, amount6);
     }
 
-    /// @notice Top up the budget that pays the 1 USDC activation of new streak accounts. Anyone can call.
+    /// @notice Top up the budget that pays the 1 USDC activation of new streak accounts. Anyone can call. Open fees
+    /// also land in this budget; when it is empty, a streak that needs a new account pays the 1 USDC itself.
     function fundActivation(uint256 amount6) external nonReentrant {
         feesAccrued6 += amount6;
         usdc.safeTransferFrom(msg.sender, address(this), amount6);
@@ -228,16 +232,24 @@ contract KymaVault is IKymaVault, Ownable2Step, ReentrancyGuard {
         if (address(this).balance < p.gasTankMin) revert GasTankLow(address(this).balance, p.gasTankMin);
 
         uint256 fee6 = StreakMath.openFee6(stake6, p.openFeeBps);
-        uint256 deposit6 = stake6 - fee6;
-        (uint256 capital6, uint256 banked6,) = StreakMath.capToBank(deposit6, 0, p.maxLegValue6);
-
         feesAccrued6 += fee6;
+        uint256 deposit6 = stake6 - fee6;
+        // a new HyperCore account costs 1 USDC on its first deposit; recycled accounts cost nothing
+        uint256 value6 = deposit6;
         (address account, bool fresh) = _takeAccount();
         if (fresh) {
-            if (feesAccrued6 < ACTIVATION_FEE6) revert NoActivationBudget(feesAccrued6);
-            feesAccrued6 -= ACTIVATION_FEE6;
-            deposit6 += ACTIVATION_FEE6;
+            if (feesAccrued6 >= ACTIVATION_FEE6) {
+                // paid from the activation budget (open fees + top-ups)
+                feesAccrued6 -= ACTIVATION_FEE6;
+                deposit6 += ACTIVATION_FEE6;
+            } else {
+                // budget empty: the streak pays it, so opens never stop
+                if (deposit6 <= ACTIVATION_FEE6) revert StakeOutOfBounds(stake6);
+                value6 -= ACTIVATION_FEE6;
+                fee6 += ACTIVATION_FEE6;
+            }
         }
+        (uint256 capital6, uint256 banked6,) = StreakMath.capToBank(value6, 0, p.maxLegValue6);
 
         streakId = nextStreakId++;
         Streak storage s = _streaks[streakId];
@@ -299,8 +311,10 @@ contract KymaVault is IKymaVault, Ownable2Step, ReentrancyGuard {
     // ---------------------------------------------------------------- legs (StreakLogic)
 
     /// @notice Send slice `slice` of the current leg as an IOC buy. Permissionless.
-    /// Leg 1: any time while `expiry - now >= minTimeToExpiry`. Legs 2+: inside the roll window that starts at the
-    /// previous leg's expiry; slice k not before `windowStart + k * window / slices`. Limit price is computed on
+    /// Leg 1: within one roll window after the open while `expiry - now >= minTimeToExpiry` (today's market); if it
+    /// could not start then (evening: price out of bounds, too close to expiry), in the next roll window like every
+    /// other leg. Legs 2+: inside the roll window that starts at the previous leg's expiry. In a roll window slice k
+    /// is not sent before `windowStart + k * window / slices`. Limit price is computed on
     /// chain from the BBO ask: `min(ask * (1 + slip), maxLegPx)`, 5 significant figures; reverts if the ask is
     /// outside `[minLegPx, maxLegPx]`.
     function enterLeg(uint256 streakId, uint8 slice) external nonReentrant {
@@ -477,7 +491,13 @@ contract KymaVault is IKymaVault, Ownable2Step, ReentrancyGuard {
         if (L.expiry != 0) {
             (outcome, expiry) = (L.outcome, L.expiry);
         } else {
-            (outcome, expiry) = registry.marketOf(StreakLogic.targetDay(uint64(block.timestamp)), underlying);
+            uint64 t = uint64(block.timestamp);
+            // leg 1 past its first window after the open waits for the next roll: that day's market
+            if (leg == 0 && t >= s.openTime + _params.rollWindowSec) {
+                uint64 roll = uint64(StreakLogic.nextSettleTime(s.openTime));
+                if (t < roll) t = roll;
+            }
+            (outcome, expiry) = registry.marketOf(StreakLogic.targetDay(t), underlying);
         }
         if (expiry != 0) asset = CoreWriterLib.outcomeAsset(outcome, side);
     }
@@ -527,6 +547,12 @@ contract KymaVault is IKymaVault, Ownable2Step, ReentrancyGuard {
         }
         if (p.lot8 == 0 || p.lot8 > MAX_LOT8) revert BadParams(8);
         if (p.minStake6 == 0 || p.minStake6 > p.maxStake6) revert BadParams(9);
+        // every slice must clear HyperCore's 10 USDC minimum order, and the smallest stake must still buy leg 1
+        // after the largest open fee and a 1 USDC account activation
+        if (p.minSliceValue6 < MIN_SLICE_FLOOR6) revert BadParams(10);
+        if ((uint256(p.minStake6) * (BPS - MAX_OPEN_FEE_BPS)) / BPS < uint256(p.minSliceValue6) + ACTIVATION_FEE6) {
+            revert BadParams(11);
+        }
         _params = p;
         emit ParamsSet(p);
     }

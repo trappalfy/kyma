@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { erc20Abi } from "viem";
 import { useAccount, useReadContract, useSwitchChain } from "wagmi";
-import { useConnectModal } from "@rainbow-me/rainbowkit";
+import { useWallet } from "@/lib/wallet";
 import { DEFAULT_PARAMS } from "@kyma/core";
 import { SYSTEM } from "@kyma/sdk";
 import { ArrowIcon } from "@kyma/ui";
@@ -32,13 +32,14 @@ type Phase = { kind: "idle" } | { kind: "running"; stage: OpenStage } | { kind: 
 
 const SIM_STEP_MS = 1400;
 const minStake = Number(DEFAULT_PARAMS.minStake6) / 1e6;
-const maxStake = Number(DEFAULT_PARAMS.maxStake6) / 1e6;
+/** No stake cap (owner decision 2026-12-10); quick picks only. */
+const QUICK = [...new Set([minStake, 50, 100, 250])];
 
 export function Ticket(p: TicketProps) {
   const { calc, legs, stake, setStake, bankIndex, setBankIndex, payIndex, setPayIndex } = p;
   const stakeId = useId();
   const { address, chainId, isConnected } = useAccount();
-  const { openConnectModal } = useConnectModal();
+  const { connect: openConnectModal } = useWallet();
   const { switchChain, isPending: switching } = useSwitchChain();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const timers = useRef<number[]>([]);
@@ -105,7 +106,7 @@ export function Ticket(p: TicketProps) {
     );
   } else if (!isConnected) {
     action = (
-      <button type="button" data-tour="open" className="btn btn-primary h-12 w-full" onClick={() => openConnectModal?.()}>
+      <button type="button" data-tour="open" className="btn btn-primary h-12 w-full" onClick={() => openConnectModal()}>
         {APP.connect}
         <ArrowIcon />
       </button>
@@ -133,9 +134,7 @@ export function Ticket(p: TicketProps) {
       <div data-tour="stake">
         <label htmlFor={stakeId} className="caption flex justify-between text-ink/65">
           <Term k="stake">{APP.stake}</Term>
-          <span>
-            {minStake} to {maxStake} USDC
-          </span>
+          <span>From {minStake} USDC</span>
         </label>
         <div className="relative mt-2">
           <input
@@ -150,7 +149,7 @@ export function Ticket(p: TicketProps) {
           <span className="caption pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink/60">USDC</span>
         </div>
         <div className="mt-2 flex gap-1.5">
-          {[minStake, Math.round((minStake + maxStake) / 2), maxStake].map((v) => (
+          {QUICK.map((v) => (
             <button key={v} type="button" className="chip h-8 flex-1 justify-center hover:bg-foam-2" onClick={() => setStake(String(v))}>
               {v}
             </button>
@@ -211,7 +210,7 @@ export function Ticket(p: TicketProps) {
       </fieldset>
 
       <dl data-tour="estimate" className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-t border-[var(--line-soft)] pt-4 text-[14px]">
-        <dt className="text-ink/70">{APP.leg1Price}</dt>
+        <dt className="text-ink/70">{calc.leg1Waits ? <Term k="est">{APP.leg1PriceEst}</Term> : APP.leg1Price}</dt>
         <dd className="text-right tnum">{pxFmt(calc.prices[0])}</dd>
         <dt className="text-ink/70">
           <Term k="est">{APP.legsNPrice(n)}</Term>
@@ -223,7 +222,7 @@ export function Ticket(p: TicketProps) {
           <span className="num block text-[30px]">{calc.multipleAllHit ? `${calc.multipleAllHit.toFixed(2)}×` : ""}</span>
         </dd>
         <dt className="text-ink/70">{APP.banked}</dt>
-        <dd className="text-right tnum">{e ? (bankIndex === 0 ? "0.00 USDC" : `up to ${usd(e.bankedBeforeLast6)} USDC`) : ""}</dd>
+        <dd className="text-right tnum">{e ? (e.bankedBeforeLast6 === 0n ? "0.00 USDC" : `up to ${usd(e.bankedBeforeLast6)} USDC`) : ""}</dd>
         <dt className="text-ink/70">{APP.fee}</dt>
         <dd className="text-right tnum">{e ? `${usd(e.fee6)} USDC` : ""}</dd>
         <dt className="text-ink/70">{APP.settleFee}</dt>

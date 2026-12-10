@@ -10,14 +10,31 @@
  *     and planned for ArbRetryableTx.redeem.
  *  5. Heartbeat to the indexer (/status) and a JSON plan in apps/keeper/plans/.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { UNDERLYINGS, coinOf, encoding, underlyingIndex, type Underlying } from "@kyma/core";
 import { HlInfo, kymaVaultAbi, outcomeRegistryAbi, SYSTEM } from "@kyma/sdk";
 import type { Abi } from "viem";
 import { describe, loadConfig } from "./config";
-import { ARB_RETRYABLE_ABI, connect, execute, loadStreaks, registeredOutcome, registryState, scanTickets, ticketTimeout, vaultParams, type PlannedTx, type TicketStatus, type TxResult } from "./chain";
-import { accountMismatch, chunks, dutiesFor, fmt8, iso, isStuck, needsPayout, needsPush, planEntry, planRegistry, DAY, type DailyMarket } from "./plan";
+import { ARB_RETRYABLE_ABI, connect, execute, executeVaultBatch, loadStreaks, registeredOutcome, registryState, scanTickets, ticketTimeout, vaultParams, type PlannedTx, type TicketStatus, type TxResult } from "./chain";
+import {
+  accountMismatch,
+  chunks,
+  dutiesFor,
+  entryWindow,
+  fmt8,
+  inShard,
+  iso,
+  isStuck,
+  needsPayout,
+  needsPush,
+  planEntry,
+  planRegistry,
+  slicesFor,
+  STATUS,
+  DAY,
+  type DailyMarket,
+} from "./plan";
 
 const c = loadConfig();
 const once = process.argv.includes("--once");
@@ -36,6 +53,8 @@ const alerted = new Map<string, number>();
 let lastTicketBlock: bigint | null = null;
 /** tickets still open on Elysium, rechecked every tick until executed */
 const watching = new Map<string, TicketStatus>();
+/** set by each tick: something is due soon, so the next tick comes after KEEPER_TICK_MS instead of KEEPER_IDLE_TICK_MS */
+let busy = true;
 
 async function alert(key: string, text: string) {
   log("ALERT", text);
@@ -74,6 +93,10 @@ async function tick() {
     tickets: [],
   };
 
+  // the 06:00 UTC roll (registry window, leg entries) always runs on fast ticks
+  const sinceRollSec = (((now - 6 * 3600) % DAY) + DAY) % DAY;
+  busy = sinceRollSec < c.registryWindowSec + 600 || sinceRollSec > DAY - 300;
+
   // 1. markets + registry
   const specs = await hl.dailyMarkets();
   const markets: DailyMarket[] = specs
@@ -102,8 +125,9 @@ async function tick() {
   for (const n of rp.notes) if (n.includes("MISMATCH")) await alert(`mismatch-${n.slice(0, 12)}`, n);
   // 06:10 UTC rule: registry must be written by then
   const sinceRoll = (now - 6 * 3600) % DAY;
-  if (reg && sinceRoll > 600 && sinceRoll < windowSec && rp.actions.length) await alert("registry-late", "registry not written by 06:10 UTC");
-  for (const a of rp.actions) plan.txs.push({ chain: "hyperevm", to: (reg ?? "0x0000000000000000000000000000000000000000") as `0x${string}`, fn: a.fn, args: a.args, why: `${a.asset}: ${a.note}` });
+  if (c.shard.k === 0 && reg && sinceRoll > 600 && sinceRoll < windowSec && rp.actions.length) await alert("registry-late", "registry not written by 06:10 UTC");
+  const lead = c.shard.k === 0; // shard 0 holds the registrar key and watches retryables
+  if (lead) for (const a of rp.actions) plan.txs.push({ chain: "hyperevm", to: (reg ?? "0x0000000000000000000000000000000000000000") as `0x${string}`, fn: a.fn, args: a.args, why: `${a.asset}: ${a.note}` });
 
   // 2. books: what a leg would get right now, per side and probe capital
   for (const m of markets) {
@@ -116,7 +140,7 @@ async function tick() {
         const e = planEntry({
           book: structuredClone(book),
           capital6: BigInt(cap) * 1_000_000n,
-          slices: c.rollSlices,
+          slices: slicesFor(BigInt(cap) * 1_000_000n, c.rollSlices, c.minSliceValue6),
           windowStart: now,
           windowSec: c.rollWindowSec,
           slipBps: c.slipBps,
@@ -142,12 +166,27 @@ async function tick() {
   const vault = c.addresses.vault;
   if (vault && (await ch.hyper.getCode({ address: vault }).catch(() => undefined))?.length) {
     const p = await vaultParams(ch, vault);
-    const streaks = await loadStreaks(ch, vault);
-    const conf = { rollSlices: Number(p.rollSlices), rollWindowSec: Number(p.rollWindowSec), confirmDelaySec: Number(p.confirmDelaySec) };
+    const streaks = (await loadStreaks(ch, vault)).filter((s) => inShard(s.id, c.shard));
+    if (c.shard.n > 1) plan.notes.push(`shard ${c.shard.k}/${c.shard.n}: ${streaks.length} streak(s)`);
+    const conf = {
+      rollSlices: Number(p.rollSlices),
+      rollWindowSec: Number(p.rollWindowSec),
+      confirmDelaySec: Number(p.confirmDelaySec),
+      minSliceValue6: BigInt(p.minSliceValue6 ?? 0),
+    };
+    // fast ticks while a leg can be bought or is about to expire (slice times matter); slow ticks otherwise
+    busy ||= streaks.some((s) => {
+      const st = STATUS[s.status];
+      if (st === "Live") return s.legExpiry > 0 && s.legExpiry - now < 300;
+      if (st === "Pending" || st === "Rolling") {
+        const w = entryWindow(s, now, conf.rollWindowSec);
+        return !!w && now >= w.start - 60 && now < w.end;
+      }
+      return st !== "Paid" && st !== "Redeemed";
+    });
     for (const s of streaks)
       for (const d of dutiesFor(s, now, conf)) {
         plan.txs.push({ chain: "hyperevm", to: vault, fn: d.fn, args: d.fn === "enterLeg" ? [d.streakId, d.slice] : [d.streakId], why: `#${s.id}: ${d.why}` });
-        if (d.fn === "markOutOfBounds") await alert(`no-entry-${s.id}`, `streak #${s.id} did not enter leg ${s.currentLeg + 1} by the end of its window; it closes and pays back its capital`);
       }
     // brief §5.3: account balances on HyperCore must match the vault's accounting while a leg is held
     for (const s of streaks) {
@@ -166,7 +205,8 @@ async function tick() {
     const bal = await ch.hyper.getBalance({ address: vault });
     if (bal < BigInt(p.gasTankMin ?? 0)) await alert("gas-tank", `vault gas tank ${Number(bal) / 1e18} HYPE is below the minimum; new streaks are paused`);
 
-    // 4. retryables (incremental scan)
+    // 4. retryables (incremental scan): one keeper watches them
+    if (lead) {
     const head = await ch.hyper.getBlockNumber();
     const from = lastTicketBlock ?? head - 2_000n;
     const tickets = await scanTickets(ch, c, vault, from, head).catch((e) => {
@@ -196,14 +236,22 @@ async function tick() {
       }
     }
     if (watching.size) plan.notes.push(`${watching.size} retryable ticket(s) still open on Elysium`);
+    }
   } else {
     plan.notes.push("vault not deployed: no streak duties, no retryables to watch");
   }
 
-  // execute (dry = simulate/print)
-  for (const tx of plan.txs) {
+  // execute (dry = simulate/print). Per-streak vault duties go out batched through Multicall3.
+  const BATCHED = new Set(["enterLeg", "confirmLeg", "settleLeg", "markOutOfBounds"]);
+  for (const tx of plan.txs.filter((t) => !BATCHED.has(t.fn))) {
     const abi = (tx.fn === "register" ? outcomeRegistryAbi : tx.chain === "elysium" ? ARB_RETRYABLE_ABI : kymaVaultAbi) as Abi;
     plan.results.push(await execute(ch, c, tx, abi));
+  }
+  plan.results.push(...(await executeVaultBatch(ch, c, plan.txs.filter((t) => BATCHED.has(t.fn)))));
+  for (const r of plan.results) {
+    if (r.tx.fn !== "markOutOfBounds" || (r.outcome !== "simulated-ok" && r.outcome !== "sent")) continue;
+    const id = String(r.tx.args[0]);
+    await alert(`no-entry-${id}`, `streak #${id} could not enter its leg in its window; it closes and pays back its capital`);
   }
 
   // print
@@ -217,9 +265,20 @@ async function tick() {
     );
   }
 
+  busy ||= plan.txs.length > 0 || watching.size > 0;
+  savePlan(plan);
+  await heartbeat({ planned: plan.txs.length, markets: markets.length, maxLegPx: fmt8(c.maxLegPx8) });
+}
+
+/** One JSON per tick in apps/keeper/plans/; only the newest KEEPER_PLANS_KEEP (default 500) stay, so the disk never fills. */
+function savePlan(plan: { at: string }) {
+  if (c.plansKeep <= 0) return;
   mkdirSync(c.plansDir, { recursive: true });
   writeFileSync(join(c.plansDir, `${plan.at.replace(/[:]/g, "-")}.json`), JSON.stringify(plan, (_, v) => (typeof v === "bigint" ? v.toString() : v), 1));
-  await heartbeat({ planned: plan.txs.length, markets: markets.length, maxLegPx: fmt8(c.maxLegPx8) });
+  const files = readdirSync(c.plansDir)
+    .filter((f) => f.endsWith(".json"))
+    .sort();
+  for (const f of files.slice(0, Math.max(0, files.length - c.plansKeep))) rmSync(join(c.plansDir, f), { force: true });
 }
 
 async function main() {
@@ -230,7 +289,7 @@ async function main() {
       await alert("tick-failed", `tick failed: ${(e as Error).message.split("\n")[0]}`);
     }
     if (once) break;
-    await new Promise((r) => setTimeout(r, c.tickMs));
+    await new Promise((r) => setTimeout(r, busy ? c.tickMs : c.idleTickMs));
   } while (true);
 }
 

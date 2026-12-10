@@ -16,11 +16,11 @@ Shares are bought in whole lots, which on mainnet means whole shares. The leftov
 
 ## Thin books at the roll
 
-Every streak rolls at the same moment, into markets that have just opened. The books can be thin. Kyma buys in 6 slices over 60 minutes, within a price limit, but:
+Every streak rolls at the same moment, into markets that have just opened. The books can be thin. Kyma buys in up to 6 slices over 60 minutes, within a price limit, but:
 
 - a leg can fill only in part, so less of your money rides on that leg,
 - if less than 50% fills, the streak goes to Closing and pays out after that leg settles,
-- if the price stays above 0.85 or below 0.10 for the whole window, nothing is bought and the streak closes.
+- if the price stays above 0.85 or below 0.10 for the whole window, nothing is bought and the streak closes. For leg 1 this happens only if it also cannot be bought in the next roll window.
 
 A streak that closes early does not reach the payout you were aiming for. See [Buying a leg](/docs/buying-a-leg).
 
@@ -54,17 +54,20 @@ Relay is a third-party service. It can be down, slow or more expensive than usua
 
 Messages from HyperEVM to Elysium are paid from Kyma's gas tank, in HYPE. If it runs low, new streaks pause by themselves. If it ran dry, updates and payouts to Elysium would wait until it is topped up. The money stays on HyperCore meanwhile.
 
-## No external audit, and launch limits
+## No external audit, and what is capped
 
-There has been no external audit of Kyma's contracts. A bug could lose or lock money. To limit the damage while the code is new, Kyma starts with low limits:
+There has been no external audit of Kyma's contracts. A bug could lose or lock money. Kyma has no cap on the size of a stake or on the total in all streaks, so a bug could reach every streak at once. Stake only what you can afford to lose.
 
-| Limit | At launch |
-|---|---|
-| Smallest stake | 20 USDC |
-| Largest stake per streak | 50 USDC |
-| Total in all streaks | 1,000 USDC |
+What is capped:
 
-The admin can raise these limits later. The admin can also pause new streaks, pause everything except settlements and payouts, and freeze the market registry. Start with sizes you are comfortable losing.
+| Cap | Value | Why |
+|---|---|---|
+| Smallest stake | 20 USDC | Fees and whole shares make smaller streaks inefficient |
+| Money riding on one leg | 250 USDC | The daily books are thin. The rest waits in Bank and is paid out at the end |
+| Streaks active at once | 1,000 | How many streaks the keeper can roll in the 06:00 UTC window. When it is reached, new streaks wait |
+| Kyma open fee | Never above 2% | Written into the contract |
+
+The admin can change these values within hard limits written into the contract, without a new contract. The admin can also pause new streaks, pause everything except settlements and payouts, and freeze the market registry.
 
 ## Other systems Kyma depends on
 

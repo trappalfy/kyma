@@ -10,5 +10,6 @@ allowBuilds:
   utf-8-validate: true
   keccak: true
   secp256k1: true
+  "@reown/appkit": false # postinstall only prints a version check (pulled in by @privy-io/react-auth)
 minimumReleaseAgeExclude:
   - ws@8.23.2

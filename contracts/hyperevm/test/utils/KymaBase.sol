@@ -146,7 +146,7 @@ abstract contract KymaBase is Test {
         p.maxStake6 = 50e6;
         p.tvlCap6 = 1_000e6;
         p.maxLegValue6 = 25_000e6;
-        p.minSliceValue6 = 0;
+        p.minSliceValue6 = 12e6;
         p.gasTankMin = 2 ether;
     }
 
@@ -177,6 +177,11 @@ abstract contract KymaBase is Test {
     /// @dev 06:00 UTC that starts the market expiring at `expiry`.
     function creation(uint64 expiry) internal pure returns (uint64) {
         return expiry - DAY;
+    }
+
+    /// @dev First 06:00 UTC strictly after `t` (StreakLogic.nextSettleTime).
+    function nextRoll(uint256 t) internal pure returns (uint256) {
+        return ((t - SIX) / DAY + 1) * DAY + SIX;
     }
 
     /// @dev Expiry of the daily market trading now.
@@ -231,8 +236,9 @@ abstract contract KymaBase is Test {
         Params memory p = vault.params();
         vault.enterLeg(id, 0);
         s = streak(id);
+        bool spaced = s.currentLeg > 0 || s.entryStart >= nextRoll(s.openTime);
         for (uint8 k = 1; k < s.legSlices; k++) {
-            if (s.currentLeg > 0) {
+            if (spaced) {
                 uint256 notBefore = s.entryStart + (uint256(k) * p.rollWindowSec) / s.legSlices;
                 if (block.timestamp < notBefore) {
                     vm.warp(notBefore);

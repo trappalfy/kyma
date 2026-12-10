@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 import createMDX from "@next/mdx";
 
 const env = process.env;
@@ -11,7 +12,27 @@ const origin = (u?: string) => {
 };
 const wsOrigin = (u?: string) => (u ? u.replace(/^http/, "ws").replace(/(wss?:\/\/[^/]+).*/, "$1") : "");
 
-// brief §6: connect-src = own API + WS, HyperEVM and Elysium RPC, api.hyperliquid.xyz, api.relay.link, WalletConnect when used.
+// Privy (wallet connection, connect-only) and the WalletConnect relay it uses: docs.privy.io/security/implementation-guide/content-security-policy
+const privy = env.NEXT_PUBLIC_PRIVY_APP_ID
+  ? {
+      connect: [
+        "https://auth.privy.io",
+        "https://*.rpc.privy.systems",
+        "wss://relay.walletconnect.com",
+        "wss://relay.walletconnect.org",
+        "wss://www.walletlink.org",
+        "https://explorer-api.walletconnect.com",
+        "https://*.walletconnect.com",
+        "https://*.walletconnect.org",
+        "https://*.reown.com",
+        "wss://*.reown.com",
+      ],
+      frame: ["https://auth.privy.io", "https://verify.walletconnect.com", "https://verify.walletconnect.org", "https://challenges.cloudflare.com"],
+      script: ["https://challenges.cloudflare.com"],
+    }
+  : { connect: [], frame: [], script: [] };
+
+// brief §6: connect-src = own API + WS, HyperEVM and Elysium RPC, api.hyperliquid.xyz, api.relay.link, wallet connection.
 const connect = [
   "'self'",
   origin(env.NEXT_PUBLIC_API_URL),
@@ -21,19 +42,19 @@ const connect = [
   "https://api.hyperliquid.xyz",
   "wss://api.hyperliquid.xyz",
   origin(env.NEXT_PUBLIC_RELAY_API ?? "https://api.relay.link"),
-  ...(env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID
-    ? ["https://*.walletconnect.com", "wss://*.walletconnect.com", "https://*.walletconnect.org", "wss://*.walletconnect.org", "https://*.reown.com", "wss://*.reown.com"]
-    : []),
+  ...privy.connect,
 ].filter(Boolean);
 
 const dev = process.env.NODE_ENV !== "production";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}${privy.script.map((x) => ` ${x}`).join("")}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   `connect-src ${connect.join(" ")}${dev ? " ws://localhost:* http://localhost:*" : ""}`,
+  ...(privy.frame.length ? [`frame-src ${privy.frame.join(" ")}`, `child-src ${privy.frame.join(" ")}`] : []),
+  "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -42,6 +63,10 @@ const csp = [
 
 const config: NextConfig = {
   reactStrictMode: true,
+  // a separate output folder for check builds, so they never share .next with a running dev server
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
+  // Docker/Railway image: a self-contained server (apps/web/Dockerfile sets NEXT_STANDALONE=1). Local `next start` is unchanged.
+  ...(process.env.NEXT_STANDALONE === "1" ? { output: "standalone" as const, outputFileTracingRoot: path.join(process.cwd(), "../..") } : {}),
   pageExtensions: ["ts", "tsx", "md", "mdx"],
   transpilePackages: ["@kyma/core", "@kyma/sdk", "@kyma/ui"],
   poweredByHeader: false,

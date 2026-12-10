@@ -1,28 +1,25 @@
 "use client";
 
-import { connectorsForWallets } from "@rainbow-me/rainbowkit";
-import { injectedWallet, metaMaskWallet, rabbyWallet, walletConnectWallet } from "@rainbow-me/rainbowkit/wallets";
 import { createConfig, http } from "wagmi";
-import { elysium, hyperEvm, withRpc } from "@kyma/sdk";
+import { injected } from "wagmi/connectors";
+import { createConfig as createPrivyConfig } from "@privy-io/wagmi";
+import { elysium, hyperEvm, rpcUrls, withRpc } from "@kyma/sdk";
 import { ENV } from "./env";
 
 /** Mainnet only: Elysium 99901 and HyperEVM 999. There is no network switcher beyond these two. */
 export const ELYSIUM = withRpc(elysium, ENV.elysiumRpc);
 export const HYPEREVM = withRpc(hyperEvm, ENV.hyperEvmRpc);
 
-const wallets = ENV.wcProjectId ? [injectedWallet, rabbyWallet, metaMaskWallet, walletConnectWallet] : [injectedWallet, rabbyWallet];
+const chains = [ELYSIUM, HYPEREVM] as const;
+const transports = {
+  [ELYSIUM.id]: http(rpcUrls(ENV.elysiumRpc)[0]),
+  [HYPEREVM.id]: http(rpcUrls(ENV.hyperEvmRpc)[0]),
+};
 
-const connectors = connectorsForWallets([{ groupName: "Wallets", wallets }], {
-  appName: "Kyma",
-  projectId: ENV.wcProjectId || "kyma-injected-only",
-});
-
-export const wagmiConfig = createConfig({
-  chains: [ELYSIUM, HYPEREVM],
-  connectors,
-  transports: {
-    [ELYSIUM.id]: http(ENV.elysiumRpc),
-    [HYPEREVM.id]: http(ENV.hyperEvmRpc),
-  },
-  ssr: true,
-});
+/**
+ * With NEXT_PUBLIC_PRIVY_APP_ID: Privy drives the connectors (browser wallets, WalletConnect QR and mobile).
+ * Without it (local preview): browser-extension wallets only. Everything else uses this one config.
+ */
+export const wagmiConfig = ENV.privyAppId
+  ? createPrivyConfig({ chains, transports, ssr: true })
+  : createConfig({ chains, connectors: [injected()], transports, ssr: true });

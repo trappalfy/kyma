@@ -37,6 +37,16 @@ contract KymaVaultTest is KymaBase {
         nextBlock(2);
     }
 
+    /// 100 USDC: capital 99 = 8 x 12 USDC, so the leg uses all 6 slices (16.5 USDC each).
+    function _openSliced() internal returns (uint256 id) {
+        Params memory p = defaultParams();
+        p.maxStake6 = 100e6;
+        setParams(p);
+        id = openAs(alice, legs2(ASSET_A, UP, ASSET_B, UP), 0, 100e6);
+        nextBlock(2);
+    }
+
+
     // ================================================================ open checks
 
     function test_open_legCount() public {
@@ -127,20 +137,33 @@ contract KymaVaultTest is KymaBase {
         openAs(alice, legsN(2), 0, 20e6);
     }
 
-    function test_open_activationBudget() public {
+    function test_open_activationBudgetOrStreakPays() public {
         uint256 fees = vault.feesAccrued6();
         vm.prank(admin);
         vault.withdrawFees(treasury, fees);
-        vm.prank(alice);
-        vm.expectRevert(abi.encodeWithSelector(IKymaVault.NoActivationBudget.selector, 0.2e6));
-        vault.open(legsN(2), 0, 20e6, alice);
+        // budget below 1 USDC: the streak pays its own activation, opens never stop
+        uint256 id = openAs(alice, legsN(2), 0, 20e6);
+        assertEq(vault.feesAccrued6(), 0.2e6, "only the open fee accrues");
+        assertEq(streak(id).fee6, 1.2e6, "open fee + activation");
+        assertEq(streak(id).capital6 + streak(id).banked6, 18.8e6);
+        nextBlock(1);
+        assertEq(coreUsdc8(streak(id).account), 18.8e6 * 100);
+        assertEq(usdc.balanceOf(address(vault)), vault.feesAccrued6());
+        // budget refilled: the protocol pays again (this open's fee counts towards it)
         vm.prank(bob);
         vault.fundActivation(1e6);
-        openAs(alice, legsN(2), 0, 20e6);
-        assertEq(vault.feesAccrued6(), 0.2e6);
+        uint256 id2 = openAs(alice, legsN(2), 0, 20e6);
+        assertEq(vault.feesAccrued6(), 0.4e6);
+        assertEq(streak(id2).fee6, 0.2e6);
         // the account got stake - fee + 1 USDC; HyperCore keeps the activation
         nextBlock(1);
-        assertEq(coreUsdc8(streak(1).account), 19.8e6 * 100);
+        assertEq(coreUsdc8(streak(id2).account), 19.8e6 * 100);
+        // a stake too small to cover its own activation and one order cannot even be configured
+        Params memory p = defaultParams();
+        p.minStake6 = 1e6;
+        vm.prank(admin);
+        vm.expectRevert(abi.encodeWithSelector(IKymaVault.BadParams.selector, uint8(11)));
+        vault.setParams(p);
     }
 
     function test_open_zeroOwnerAndNotInitialized() public {
@@ -204,7 +227,8 @@ contract KymaVaultTest is KymaBase {
     function test_enter_limitPriceAndSizeOnChain() public {
         uint256 id = _openDefault();
         vault.enterLeg(id, 0);
-        // capital 19.8 / 6 slices = 3.3 USDC; limit = 0.50 * 1.015 = 0.5075; floor(3.3 / 0.5075) = 6 shares
+        // capital 19.8 < 2 x 12 USDC: one order; limit = 0.50 * 1.015 = 0.5075; floor(19.8 / 0.5075) = 39 shares,
+        // worth 19.79 USDC at the limit, above HyperCore's 10 USDC minimum order
         (, bytes memory data,) = core.actionAt(core.actionCount() - 1);
         bytes memory fields = new bytes(data.length - 4);
         for (uint256 i = 0; i < fields.length; i++) {
@@ -215,7 +239,8 @@ contract KymaVaultTest is KymaBase {
         assertEq(a, asset(a1, UP));
         assertTrue(isBuy);
         assertEq(px, 50_750_000);
-        assertEq(sz, 6e8);
+        assertEq(sz, 39e8);
+        assertEq(streak(id).legSlices, 1);
         assertFalse(ro);
         assertEq(tif, 3);
         assertEq(cloid, uint128(uint256(keccak256(abi.encode(id, uint8(0), uint8(0))))));
@@ -223,12 +248,58 @@ contract KymaVaultTest is KymaBase {
     }
 
     function test_enter_sliceRules() public {
-        uint256 id = _openDefault();
+        uint256 id = _openSliced();
         vault.enterLeg(id, 0);
         vm.expectRevert(abi.encodeWithSelector(IKymaVault.SliceAlreadySent.selector, uint8(0)));
         vault.enterLeg(id, 0);
         vm.expectRevert(abi.encodeWithSelector(IKymaVault.BadSlice.selector, uint8(6), uint8(6)));
         vault.enterLeg(id, 6);
+    }
+
+    function test_enter_everySliceClearsTheMinimumOrder() public {
+        Params memory p = defaultParams();
+        p.maxStake6 = 1_000e6;
+        p.tvlCap6 = 10_000e6;
+        setParams(p);
+        uint256[4] memory stakes = [uint256(20e6), 50e6, 73e6, 1_000e6];
+        uint8[4] memory want = [1, 4, 6, 6];
+        for (uint256 i = 0; i < stakes.length; i++) {
+            uint256 id = openAs(alice, legs2(ASSET_A, UP, ASSET_B, UP), 0, stakes[i]);
+            nextBlock(2);
+            enterAll(id);
+            assertEq(streak(id).legSlices, want[i], "slices by size");
+            for (uint8 k = 0; k < want[i]; k++) {
+                (,, uint64 sz) = _lastOrderOf(want[i] - k);
+                // size x limit px (8 + 8 decimals) >= 10 USDC
+                assertGe(uint256(sz) * 50_750_000 / 1e8, 10e8, "order value >= 10 USDC");
+            }
+        }
+    }
+
+    /// The `back`-th most recent CoreWriter order (1 = last).
+    function _lastOrderOf(uint256 back) internal view returns (uint32 a, uint64 px, uint64 sz) {
+        (, bytes memory data,) = core.actionAt(core.actionCount() - back);
+        bytes memory fields = new bytes(data.length - 4);
+        for (uint256 i = 0; i < fields.length; i++) {
+            fields[i] = data[i + 4];
+        }
+        (a,, px, sz,,,) = abi.decode(fields, (uint32, bool, uint64, uint64, bool, uint8, uint128));
+    }
+
+    function test_params_sliceFloorAndMinStake() public {
+        Params memory p = defaultParams();
+        p.minSliceValue6 = 10e6;
+        vm.prank(admin);
+        vm.expectRevert(abi.encodeWithSelector(IKymaVault.BadParams.selector, uint8(10)));
+        vault.setParams(p);
+        // the smallest stake must buy leg 1 after a 2% fee and a 1 USDC activation: 13.27 USDC with 12 USDC slices
+        p = defaultParams();
+        p.minStake6 = 13e6;
+        vm.prank(admin);
+        vm.expectRevert(abi.encodeWithSelector(IKymaVault.BadParams.selector, uint8(11)));
+        vault.setParams(p);
+        p.minStake6 = 13.3e6;
+        setParams(p);
     }
 
     function test_enter_coreBalanceNotReady() public {
@@ -238,8 +309,8 @@ contract KymaVaultTest is KymaBase {
     }
 
     function test_enter_minTimeToExpiryAndRegistry() public {
-        uint256 id = _openDefault();
         vm.warp(E1 - 20 minutes);
+        uint256 id = _openDefault();
         vm.expectRevert(abi.encodeWithSelector(IKymaVault.TooCloseToExpiry.selector, E1));
         vault.enterLeg(id, 0);
         // after 06:00 the next day's market is needed
@@ -250,6 +321,76 @@ contract KymaVaultTest is KymaBase {
         setBook(a2, UP, 50_000_000);
         vault.enterLeg(id, 0);
         assertEq(legState(id, 0).outcome, a2);
+    }
+
+    function test_enter_leg1WaitsForTheRollInTheEvening() public {
+        // 20:00 UTC: today's market is nearly decided
+        vm.warp(E1 - 10 hours);
+        setBook(a1, UP, 97_000_000);
+        uint256 id = _openSliced();
+        uint64 opened = streak(id).openTime;
+        vm.expectRevert(abi.encodeWithSelector(IKymaVault.PriceOutOfBounds.selector, uint64(97_000_000)));
+        vault.enterLeg(id, 0);
+        (uint32 o0, uint64 x0,) = vault.currentMarket(id);
+        assertEq(o0, a1, "first window: today's market");
+        assertEq(x0, E1);
+
+        // a swing back into bounds later the same evening cannot pull it into today's market
+        vm.warp(opened + 60 minutes);
+        setBook(a1, UP, 80_000_000);
+        vm.expectRevert(abi.encodeWithSelector(IKymaVault.OutsideRollWindow.selector, opened, opened + 60 minutes));
+        vault.enterLeg(id, 0);
+        (, uint64 x1,) = vault.currentMarket(id);
+        assertEq(x1, 0, "waiting: tomorrow's market is not registered yet");
+        vm.expectRevert(abi.encodeWithSelector(IKymaVault.TooEarly.selector, uint256(E1) + 60 minutes));
+        vault.markOutOfBounds(id);
+        assertEq(uint8(streak(id).status), uint8(StreakStatus.Pending));
+
+        // next roll window: tomorrow's market, slices spaced like every other leg
+        uint32 a2 = registerMarket(ASSET_A, E1 + DAY);
+        setBook(a2, UP, 50_000_000);
+        core.setFill(asset(a2, UP), 50_000_000, 10_000, false);
+        (uint32 o2, uint64 x2,) = vault.currentMarket(id);
+        assertEq(o2, a2);
+        assertEq(x2, E1 + DAY);
+        vm.expectRevert(abi.encodeWithSelector(IKymaVault.SliceTooEarly.selector, E1 + 30 minutes));
+        vault.enterLeg(id, 3);
+        vault.enterLeg(id, 0);
+        assertEq(legState(id, 0).outcome, a2);
+        assertEq(streak(id).entryStart, E1);
+        assertEq(streak(id).entryEnd, E1 + 60 minutes);
+        vm.warp(E1 + 30 minutes);
+        vault.enterLeg(id, 3);
+        vm.warp(E1 + 60 minutes);
+        vm.expectRevert(abi.encodeWithSelector(IKymaVault.EntryWindowOver.selector, E1 + 60 minutes));
+        vault.enterLeg(id, 5);
+    }
+
+    function test_enter_leg1RollWindowCloses() public {
+        vm.warp(E1 - 10 hours);
+        setBook(a1, UP, 97_000_000);
+        uint256 id = _openDefault();
+        uint32 a2 = registerMarket(ASSET_A, E1 + DAY);
+        setBook(a2, UP, 95_000_000); // tomorrow's market out of bounds through the whole roll window too
+        vm.expectRevert(abi.encodeWithSelector(IKymaVault.PriceOutOfBounds.selector, uint64(95_000_000)));
+        vault.enterLeg(id, 0);
+        vm.warp(E1 + 60 minutes);
+        vm.expectRevert(abi.encodeWithSelector(IKymaVault.OutsideRollWindow.selector, E1, E1 + 60 minutes));
+        vault.enterLeg(id, 0);
+        vault.markOutOfBounds(id);
+        assertEq(uint8(streak(id).status), uint8(StreakStatus.Closed));
+        assertEq(streak(id).value6, 19.8e6);
+    }
+
+    function test_enter_leg1RightAfterOpenFullCapital() public {
+        // midday open: all slices go right away into today's market and the whole capital rides
+        vm.warp(E1 - 14 hours);
+        uint256 id = _openSliced();
+        enterAndConfirm(id);
+        assertEq(streak(id).legSlices, 6);
+        assertEq(streak(id).slicesSent, 0x3f);
+        assertEq(uint8(streak(id).status), uint8(StreakStatus.Live));
+        assertEq(legState(id, 0).outcome, a1);
     }
 
     function test_enter_registryFrozenAndPauseAll() public {
@@ -267,7 +408,7 @@ contract KymaVaultTest is KymaBase {
     }
 
     function test_enter_leg2WindowAndSpacing() public {
-        uint256 id = _openDefault();
+        uint256 id = _openSliced();
         enterAndConfirm(id);
         vm.warp(E1);
         core.settleOutcome(a1, 1e8, SETTLE_FEE_BPS);
@@ -328,14 +469,15 @@ contract KymaVaultTest is KymaBase {
     // ================================================================ confirm
 
     function test_confirm_sameBlockInterimFinal() public {
-        uint256 id = _openDefault();
+        uint256 id = _openSliced();
         vault.enterLeg(id, 0);
         vm.expectRevert(IKymaVault.SameBlock.selector);
         vault.confirmLeg(id);
         nextBlock(10);
         vault.confirmLeg(id); // interim: 1 of 6 slices
         assertEq(uint8(streak(id).status), uint8(StreakStatus.Rolling));
-        assertEq(legState(id, 0).shares8, 6e8);
+        // 99 / 6 = 16.5 USDC per slice at a 0.5075 limit: 32 whole shares
+        assertEq(legState(id, 0).shares8, 32e8);
         for (uint8 k = 1; k < 6; k++) {
             vault.enterLeg(id, k);
         }
@@ -346,9 +488,9 @@ contract KymaVaultTest is KymaBase {
         vault.confirmLeg(id);
         assertEq(uint8(streak(id).status), uint8(StreakStatus.Live));
         LegState memory L = legState(id, 0);
-        assertEq(L.shares8, 36e8);
-        assertEq(L.cost8, 18e8);
-        assertEq(streak(id).rest6, 19.8e6 - 18e6);
+        assertEq(L.shares8, 192e8);
+        assertEq(L.cost8, 96e8);
+        assertEq(streak(id).rest6, 99e6 - 96e6);
     }
 
     function test_confirm_partialFillGoesClosing() public {
@@ -390,7 +532,7 @@ contract KymaVaultTest is KymaBase {
         vm.expectRevert(abi.encodeWithSelector(IKymaVault.NotExpired.selector, E1));
         vault.settleLeg(id);
         vm.warp(E1);
-        vm.expectRevert(abi.encodeWithSelector(IKymaVault.NotSettledYet.selector, uint64(36e8)));
+        vm.expectRevert(abi.encodeWithSelector(IKymaVault.NotSettledYet.selector, uint64(39e8)));
         vault.settleLeg(id);
         core.settleOutcome(a1, 1e8, SETTLE_FEE_BPS);
         vault.settleLeg(id);

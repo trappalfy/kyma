@@ -136,6 +136,7 @@ contract ForkHyperEvmTest is Test {
         p.maxStake6 = 50e6;
         p.tvlCap6 = 1_000e6;
         p.maxLegValue6 = 25_000e6;
+        p.minSliceValue6 = 12e6;
         p.gasTankMin = 2 ether;
         uint8[] memory unders = new uint8[](1);
         KymaVault vault = new KymaVault(

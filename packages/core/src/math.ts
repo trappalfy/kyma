@@ -208,6 +208,8 @@ export interface StreakEstimate {
   settleFees6: bigint;
   /** banked total right before the last leg (what a late miss still pays, minus dust) */
   bankedBeforeLast6: bigint;
+  /** if every leg hits: money moved to the bank by the per-leg cap instead of riding (0 when the cap never binds) */
+  cappedToBank6: bigint;
 }
 
 /** Estimate a streak for the builder/calculator: one price per leg (live price for leg 1, est. for later legs). */
@@ -223,7 +225,8 @@ export function estimateStreak(p: StreakParams, px8s: bigint[]): StreakEstimate 
   }
   const settleFees6 = allHit.rows.reduce((s, r) => s + r.settleFee6, 0n);
   const beforeLast = allHit.rows.length >= 2 ? allHit.rows[allHit.rows.length - 2]!.banked6 : 0n;
-  return { fee6: allHit.fee6, ifAllHit6: allHit.value6, ifMissAt6, settleFees6, bankedBeforeLast6: beforeLast };
+  const cappedToBank6 = allHit.rows.reduce((s, r) => s + r.cappedToBank6, 0n);
+  return { fee6: allHit.fee6, ifAllHit6: allHit.value6, ifMissAt6, settleFees6, bankedBeforeLast6: beforeLast, cappedToBank6 };
 }
 
 /** Multiplier M = value / stake, as a float for display. */

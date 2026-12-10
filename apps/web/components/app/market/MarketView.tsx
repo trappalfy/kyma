@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAccount } from "wagmi";
-import { useConnectModal } from "@rainbow-me/rainbowkit";
+import { useWallet } from "@/lib/wallet";
 import { UNDERLYINGS, type Underlying } from "@kyma/core";
 import type { ListingDto } from "@kyma/sdk";
 import { ArrowIcon, SideChip } from "@kyma/ui";
@@ -133,7 +133,7 @@ export function MarketView() {
 function ListingCard({ l, mine, board }: { l: ListingDto; mine: boolean; board: ReturnType<typeof useBoard>["data"] }) {
   const s = l.streak!;
   const { isConnected } = useAccount();
-  const { openConnectModal } = useConnectModal();
+  const { connect: openConnectModal } = useWallet();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const cur = currentLeg(s);
@@ -195,7 +195,7 @@ function ListingCard({ l, mine, board }: { l: ListingDto; mine: boolean; board: 
             {APP.cancelListing}
           </button>
         ) : !isConnected ? (
-          <button type="button" className="btn btn-primary h-10" onClick={() => openConnectModal?.()}>
+          <button type="button" className="btn btn-primary h-10" onClick={() => openConnectModal()}>
             {APP.connect}
             <ArrowIcon />
           </button>

@@ -82,13 +82,13 @@ export function Builder() {
                 Build a streak
               </h1>
               <p className="mt-3 max-w-[36rem] text-[15px] leading-snug text-ink/75 sm:text-[16px]">
-                Pick {legs.length === 5 ? "your five" : "two to five"} calls, one per day. Leg 01 is bought now. Each later leg is bought at 06:00 UTC on its
-                day with the winnings of the one before. One miss ends the streak.
+                Pick {legs.length === 5 ? "your five" : "two to five"} calls, one per day. Leg 01 is bought now, or at the next 06:00 UTC when today&apos;s
+                market is nearly decided. Each later leg is bought at 06:00 UTC on its day with the winnings of the one before. One miss ends the streak.
               </p>
             </div>
           </div>
           <div className="mt-6 lg:mt-8">
-            <Slots legs={legs} prices={calc.prices} active={active} setActive={setActive} update={update} remove={remove} add={add} />
+            <Slots legs={legs} prices={calc.prices} leg1Waits={calc.leg1Waits} active={active} setActive={setActive} update={update} remove={remove} add={add} />
           </div>
           <p className="caption mt-3 text-ink/60">
             Selected: leg {String(active + 1).padStart(2, "0")}. Prices on the board fill the selected leg.

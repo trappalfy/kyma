@@ -3,7 +3,8 @@ import { kymaAddressesFromEnv } from "@kyma/sdk";
 const env = process.env;
 
 export const config = {
-  port: Number(env.INDEXER_PORT ?? 8787),
+  /** Railway (and most hosts) set PORT; locally INDEXER_PORT from .env */
+  port: Number(env.PORT || env.INDEXER_PORT || 8787),
   hlInfoUrl: env.HL_INFO_URL ?? "https://api.hyperliquid.xyz/info",
   hlWsUrl: env.HL_WS_URL ?? "wss://api.hyperliquid.xyz/ws",
   hyperEvmRpc: env.HYPEREVM_RPC_URL || "https://rpc.hyperliquid.xyz/evm",

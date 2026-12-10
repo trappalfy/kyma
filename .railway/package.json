@@ -1,0 +1,9 @@
+{
+  "name": "kyma-railway-iac",
+  "private": true,
+  "type": "module",
+  "description": "Railway Infrastructure as Code for Kyma. Not part of the pnpm workspace. Install with: npm install --prefix .railway",
+  "dependencies": {
+    "railway": "3.21.0"
+  }
+}

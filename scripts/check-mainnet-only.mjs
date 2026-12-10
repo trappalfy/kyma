@@ -8,6 +8,8 @@ import { join, relative } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const SKIP_DIRS = new Set(["node_modules", ".next", ".turbo", "out", "cache", "broadcast", "data", "dist", "coverage", ".git"]);
+// build output folders (.next, .next-check, ...) hold third-party bundles, not our code
+const skipDir = (name) => SKIP_DIRS.has(name) || name.startsWith(".next");
 const EXT = /\.(ts|tsx|js|mjs|cjs|json|sol|md|mdx|toml|yaml|yml|env|example|css|html)$/;
 const RULES = [
   { name: "testnet chain id 998", re: /(?<![\w.$])998(?![\w.])/ },
@@ -22,7 +24,7 @@ const ALLOW_LINE = /(no testnet|not on testnet|never a testnet|mainnet only|chec
 const files = [];
 function walk(dir) {
   for (const name of readdirSync(dir)) {
-    if (SKIP_DIRS.has(name)) continue;
+    if (skipDir(name)) continue;
     // forge dependencies (contracts/<project>/lib next to foundry.toml) are third-party code
     if (name === "lib" && existsSync(join(dir, "foundry.toml"))) continue;
     const p = join(dir, name);

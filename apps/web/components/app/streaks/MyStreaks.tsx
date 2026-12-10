@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAccount } from "wagmi";
-import { useConnectModal } from "@rainbow-me/rainbowkit";
+import { useWallet } from "@/lib/wallet";
 import type { SampleStreakResponse, StreakDto } from "@kyma/sdk";
 import { ArrowIcon } from "@kyma/ui";
 import { APP } from "@/lib/copy";
@@ -45,7 +45,7 @@ function exampleFrom(s: SampleStreakResponse): StreakDto {
 
 export function MyStreaks() {
   const { address, isConnected } = useAccount();
-  const { openConnectModal } = useConnectModal();
+  const { connect: openConnectModal } = useWallet();
   const q = useStreaks(CONTRACTS_LIVE ? address : undefined);
   const sample = useSampleStreak("BTC", "up");
   const example = useMemo(() => (sample.data ? exampleFrom(sample.data) : null), [sample.data]);
@@ -74,7 +74,7 @@ export function MyStreaks() {
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {CONTRACTS_LIVE && !isConnected ? (
-                <button type="button" className="btn btn-primary" onClick={() => openConnectModal?.()}>
+                <button type="button" className="btn btn-primary" onClick={() => openConnectModal()}>
                   {APP.connect}
                   <ArrowIcon />
                 </button>

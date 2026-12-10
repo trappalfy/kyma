@@ -11,7 +11,7 @@ A leg is one call on one daily market. You choose two things for each leg:
 
 For example: leg 1 BTC Up, leg 2 ETH Down, leg 3 HYPE Up. Legs run in the order you set, one per day. You pick every leg when you open the streak. In this version you cannot change a leg after that.
 
-You do not pick a specific market for legs 2 to 5. Each day brings a fresh market for every asset, and a leg is bought on the market that is live on the day it starts. Leg 1 goes into the market that is live right now.
+You do not pick a specific market for legs 2 to 5. Each day brings a fresh market for every asset, and a leg is bought on the market that is live on the day it starts. Leg 1 goes into the market that is live right now. If that market is nearly decided, for example in the evening, leg 1 waits and goes into the next day's market at 06:00 UTC. The builder tells you which before you open.
 
 Each leg buys real HIP-4 shares. One share pays 1 USDC if the call is right and 0 if it is wrong. The number of shares is the money for that leg divided by the share price, rounded down. See [The daily markets](/docs/daily-markets) for how the markets work.
 
@@ -25,13 +25,13 @@ Each leg buys real HIP-4 shares. One share pays 1 USDC if the call is right and 
 
 | Status | What it means |
 |---|---|
-| Pending | The money has arrived. Leg 1 is not bought yet. |
+| Pending | The money has arrived. Leg 1 is not bought yet. In the evening a streak can stay Pending until the 06:00 UTC roll. |
 | Live | A leg is in play and waits for its market to settle at 06:00 UTC. |
 | Rolling | Kyma is buying a leg. For legs 2 to 5 this happens in the roll window after 06:00 UTC. |
 | Won | Every leg hit. |
 | Busted | A leg missed. The streak is over. |
 | Closing | The streak is ending early under the rules in [Buying a leg](/docs/buying-a-leg). Any shares it already holds play out the current leg. Then everything is paid out. |
-| Closed | The streak ended early and is ready to pay out. This happens after Closing, after a small fractional settlement, or because of a full pause. |
+| Closed | The streak ended early and is ready to pay out. This happens after Closing, after a small fractional settlement, when a leg could not be bought in its window, or because of a full pause. |
 | Paid | The USDC was sent to Elysium. The holder can redeem. |
 | Redeemed | The holder collected the payout and the token was burned. |
 

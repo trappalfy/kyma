@@ -372,6 +372,19 @@ export const kymaVaultAbi = [
   },
   {
     "type": "function",
+    "name": "MIN_SLICE_FLOOR6",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint128",
+        "internalType": "uint128"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "WITHDRAW_RETRY_DELAY",
     "inputs": [],
     "outputs": [
@@ -2488,17 +2501,6 @@ export const kymaVaultAbi = [
         "name": "underlying",
         "type": "uint8",
         "internalType": "uint8"
-      }
-    ]
-  },
-  {
-    "type": "error",
-    "name": "NoActivationBudget",
-    "inputs": [
-      {
-        "name": "feesAccrued6",
-        "type": "uint256",
-        "internalType": "uint256"
       }
     ]
   },
