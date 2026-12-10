@@ -61,12 +61,21 @@ Do this from the repo root on the Mac where the Railway CLI is logged in (`railw
    ```
 3. **Connect GitHub.** In the Railway dashboard, open Account, then Integrations, and make sure the Railway GitHub
    App can see `trappalfy/kyma`.
-4. **Preview, then create** the services, the volume and the domains. Billing starts here:
+4. **Preview, then create** the services and the volume. Billing starts here:
    ```sh
    railway config plan
    railway config apply
    ```
-   The plan should list 3 services, 1 volume and 3 custom domains, and no deletions.
+   The plan should list 3 services and 1 volume, and no deletions. Warnings that a `variables.ignore` pattern
+   "matches no variable" are expected until those secrets are set.
+
+   Railway config can't register custom domains, so add them once from the CLI. Each command prints the CNAME and
+   TXT records for Spaceship:
+   ```sh
+   railway domain kyma.fun --service web --port 3000
+   railway domain www.kyma.fun --service web --port 3000
+   railway domain api.kyma.fun --service indexer --port 8787
+   ```
 5. **Secrets**, only the ones you use. Each one is read from stdin, so it doesn't end up in your shell history. The
    example takes the keeper key from the local `.env` without printing it:
    ```sh

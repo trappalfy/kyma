@@ -3,7 +3,11 @@
  * Dockerfile with the repo root as the build context. Guide: docs/deploy-railway.md.
  *
  *   railway config plan      # preview, changes nothing
- *   railway config apply     # only after the owner's yes: creates services, volume and domains, which costs money
+ *   railway config apply     # only after the owner's yes: creates services and the volume, which costs money
+ *
+ * Domains. Railway config cannot register custom domains, so kyma.fun and www.kyma.fun (web, port 3000) and
+ * api.kyma.fun (indexer, port 8787) are added once with `railway domain` (see docs/deploy-railway.md) and then
+ * live outside this file.
  *
  * Variables. This file owns every service variable except the ones in `variables.ignore`: those are secrets or
  * owner-only values set in the Railway dashboard (sealed), so they never land in git and an apply never resets them.
@@ -66,7 +70,6 @@ export default defineRailway(() => {
       restartPolicyType: "ALWAYS",
       limitOverride: { containers: { memoryBytes: 512 * MB } },
     },
-    domains: [{ domain: PUBLIC.apiDomain, port: 8787 }],
     volumeMounts: { "/data": indexerData },
     env: {
       PORT: "8787",
@@ -117,10 +120,6 @@ export default defineRailway(() => {
       restartPolicyType: "ALWAYS",
       limitOverride: { containers: { memoryBytes: 512 * MB } },
     },
-    domains: [
-      { domain: "kyma.fun", port: 3000 },
-      { domain: "www.kyma.fun", port: 3000 },
-    ],
     env: {
       PORT: "3000",
       HOSTNAME: "0.0.0.0",
