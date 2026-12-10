@@ -31,13 +31,13 @@ const PUBLIC = {
   tokenTicker: "",
   tokenCa: "",
   tokenUrl: "",
-  /** filled after the owner-approved mainnet deploy (runbook §4) */
-  vault: "",
-  registry: "",
-  streaks: "",
-  market: "",
-  hyperEvmFromBlock: "",
-  elysiumFromBlock: "",
+  /** mainnet deploy of 2026-12-10 (runbook §4) */
+  vault: "0xA1e2a5165F627f3297ddC10e38BB7A2AB7ed0e9B",
+  registry: "0x0141B114587078Dd958D9294403E788F80f2663C",
+  streaks: "0x0141B114587078Dd958D9294403E788F80f2663C",
+  market: "0xA1e2a5165F627f3297ddC10e38BB7A2AB7ed0e9B",
+  hyperEvmFromBlock: "53536281",
+  elysiumFromBlock: "21735324",
 };
 
 /** Drop empty values: an empty build arg would override the code defaults with "". */

@@ -18,7 +18,7 @@ import {
   type WalletClient,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { elysium, hyperEvm, kymaVaultAbi, outcomeRegistryAbi, rpcTransport, SYSTEM } from "@kyma/sdk";
+import { elysium, hyperEvm, kymaVaultAbi, outcomeRegistryAbi, rpcTransport, rpcUrls, SYSTEM } from "@kyma/sdk";
 import { encoding, tokenNameOf } from "@kyma/core";
 import type { KeeperConfig } from "./config";
 import type { StreakView } from "./plan";
@@ -26,6 +26,8 @@ import { parseRetryableData, retryableTicketId } from "./retryable";
 
 export interface Chain {
   hyper: PublicClient;
+  /** HyperEVM reads of older blocks: the same URLs in reverse order, because a free-tier node (listed first) serves only the newest ~128 blocks */
+  hyperOld: PublicClient;
   ely: PublicClient;
   wallet: WalletClient | null;
   keeper: Address | null;
@@ -34,12 +36,14 @@ export interface Chain {
 export function connect(c: KeeperConfig): Chain {
   // HYPEREVM_RPC_URL / ELYSIUM_RPC_URL may list several URLs: the first serves, the next take over on errors
   const hyper = createPublicClient({ chain: hyperEvm, transport: rpcTransport(c.hyperEvmRpc, hyperEvm, { retryCount: 4, retryDelay: 800 }) }) as PublicClient;
+  const oldFirst = rpcUrls(c.hyperEvmRpc).reverse().join(",") || undefined;
+  const hyperOld = createPublicClient({ chain: hyperEvm, transport: rpcTransport(oldFirst, hyperEvm, { retryCount: 4, retryDelay: 800 }) }) as PublicClient;
   const ely = createPublicClient({ chain: elysium, transport: rpcTransport(c.elysiumRpc, elysium, { retryCount: 4, retryDelay: 800 }) }) as PublicClient;
   if (c.mode === "live" && c.privateKey) {
     const account = privateKeyToAccount(c.privateKey);
-    return { hyper, ely, wallet: createWalletClient({ account, chain: hyperEvm, transport: rpcTransport(c.hyperEvmRpc, hyperEvm) }), keeper: account.address };
+    return { hyper, hyperOld, ely, wallet: createWalletClient({ account, chain: hyperEvm, transport: rpcTransport(c.hyperEvmRpc, hyperEvm) }), keeper: account.address };
   }
-  return { hyper, ely, wallet: null, keeper: c.privateKey ? privateKeyToAccount(c.privateKey).address : null };
+  return { hyper, hyperOld, ely, wallet: null, keeper: c.privateKey ? privateKeyToAccount(c.privateKey).address : null };
 }
 
 export async function registryState(ch: Chain, registry: Address) {
@@ -312,47 +316,60 @@ export async function ticketTimeout(ch: Chain, ticketId: Hex): Promise<number | 
   }
 }
 
+/** Blocks behind the head that a free-tier node still serves; older ranges go to `hyperOld` first. */
+export const RECENT_BLOCKS = 100n;
+
 /**
- * Tickets sent by `sender` (the vault, aliased on Elysium by the bridge) in [fromBlock, toBlock], scanned in small spans.
- * A ticket that still has a timeout on Elysium was not redeemed yet; the caller decides when it counts as stuck.
+ * Tickets the vault sent in [fromBlock, toBlock], scanned in small spans. Every vault call that sends a ticket
+ * (open, payout, pushUpdates) emits a vault event, so only the vault's own transactions are read, never the
+ * other senders that share the Elysium inbox. A ticket that still has a timeout on Elysium was not redeemed yet;
+ * the caller decides when it counts as stuck.
  */
 export async function scanTickets(ch: Chain, c: KeeperConfig, vault: Address, fromBlock: bigint, toBlock: bigint): Promise<TicketStatus[]> {
   const out: TicketStatus[] = [];
+  const inbox = SYSTEM.hyperEvm.elyInbox.toLowerCase();
+  const bridge = SYSTEM.hyperEvm.elyBridge.toLowerCase();
   for (let a = fromBlock; a <= toBlock; a += c.logSpan) {
     const b = a + c.logSpan - 1n > toBlock ? toBlock : a + c.logSpan - 1n;
-    const logs = await ch.hyper.getLogs({ address: SYSTEM.hyperEvm.elyInbox, event: inboxEv, fromBlock: a, toBlock: b });
-    for (const l of logs) {
-      const r = await ch.hyper.getTransactionReceipt({ hash: l.transactionHash! });
-      if (r.to?.toLowerCase() !== vault.toLowerCase() && !r.logs.some((x) => x.address.toLowerCase() === vault.toLowerCase())) continue;
-      const m = r.logs
-        .filter((x) => x.address.toLowerCase() === SYSTEM.hyperEvm.elyBridge.toLowerCase())
-        .map((x) => {
-          try {
-            return decodeEventLog({ abi: [bridgeEv], data: x.data, topics: x.topics as [Hex, ...Hex[]] });
-          } catch {
-            return null;
-          }
-        })
-        .find((e) => e && e.args.messageIndex === l.args.messageNum);
-      if (!m || m.args.kind !== 9) continue;
-      const ticketId = retryableTicketId({
-        childChainId: elysium.id,
-        messageNumber: l.args.messageNum!,
-        sender: m.args.sender,
-        baseFeeL1: m.args.baseFeeL1,
-        p: parseRetryableData(l.args.data!),
-      });
-      const created = await ch.ely.getTransaction({ hash: ticketId }).then(
-        () => true,
-        () => false,
-      );
-      const timeout = await ticketTimeout(ch, ticketId);
-      const createdAt = Number((await ch.hyper.getBlock({ blockNumber: l.blockNumber! })).timestamp);
-      out.push({ messageNum: l.args.messageNum!, ticketId, parentTx: l.transactionHash!, created, pending: timeout !== undefined, timeout, createdAt });
+    const cl = toBlock - a >= RECENT_BLOCKS ? ch.hyperOld : ch.hyper;
+    const vaultLogs = await cl.getLogs({ address: vault, fromBlock: a, toBlock: b });
+    const txs = [...new Set(vaultLogs.map((l) => l.transactionHash).filter((h): h is Hex => !!h))];
+    for (const hash of txs) {
+      const r = await cl.getTransactionReceipt({ hash });
+      const delivered = r.logs.filter((x) => x.address.toLowerCase() === bridge).map((x) => decodeOr(bridgeEv, x));
+      for (const x of r.logs) {
+        if (x.address.toLowerCase() !== inbox) continue;
+        const l = decodeOr(inboxEv, x);
+        if (!l) continue;
+        const m = delivered.find((e) => e && e.args.messageIndex === l.args.messageNum);
+        if (!m || m.args.kind !== 9) continue;
+        const ticketId = retryableTicketId({
+          childChainId: elysium.id,
+          messageNumber: l.args.messageNum,
+          sender: m.args.sender,
+          baseFeeL1: m.args.baseFeeL1,
+          p: parseRetryableData(l.args.data),
+        });
+        const created = await ch.ely.getTransaction({ hash: ticketId }).then(
+          () => true,
+          () => false,
+        );
+        const timeout = await ticketTimeout(ch, ticketId);
+        const createdAt = Number((await cl.getBlock({ blockNumber: r.blockNumber })).timestamp);
+        out.push({ messageNum: l.args.messageNum, ticketId, parentTx: hash, created, pending: timeout !== undefined, timeout, createdAt });
+      }
     }
-    await new Promise((r) => setTimeout(r, 250));
+    if (b < toBlock) await new Promise((r) => setTimeout(r, 250));
   }
   return out;
+}
+
+function decodeOr<E extends typeof inboxEv | typeof bridgeEv>(ev: E, x: { data: Hex; topics: readonly Hex[] }) {
+  try {
+    return decodeEventLog({ abi: [ev] as [E], data: x.data, topics: x.topics as [Hex, ...Hex[]] });
+  } catch {
+    return null;
+  }
 }
 
 export const ARB_RETRYABLE_ABI = arbRetryableAbi;

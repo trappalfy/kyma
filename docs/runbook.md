@@ -162,7 +162,21 @@ Leftovers on the deployer can be sent back after the deploy.
 Dry runs on 2026-12-10 against mainnet state: HyperEVM 10.77M gas (registry `0x0141…663C`, vault `0xA1e2…0e9B` at deployer
 nonce 0), Elysium 6.83M gas. Total well under 0.01 HYPE at current gas prices.
 
-1. **Big blocks for the deployer.** `KymaVault` needs about 7.3M gas; HyperEVM small blocks carry 3M. Switch the deployer to big blocks with the HyperCore action `evmUserModify { usingBigBlocks: true }` [VERIFY the exact steps on the day].
+**Deployed 2026-12-10** (steps 1, 2, 4, 5, 6 done; step 3 and 7 skipped). Deployer spent 0.0034 HYPE in all.
+
+| Contract | Network | Address | First block |
+|---|---|---|---|
+| KymaVault | HyperEVM | `0xA1e2a5165F627f3297ddC10e38BB7A2AB7ed0e9B` | 53536403 |
+| OutcomeRegistry | HyperEVM | `0x0141B114587078Dd958D9294403E788F80f2663C` | 53536342 |
+| StreakLogic (library) | HyperEVM | `0x8af3cde29bafbc446b4d25ea194cbaa958bf3a4e` | 53536281 |
+| KymaStreaks | Elysium | `0x0141B114587078Dd958D9294403E788F80f2663C` | 21735337 |
+| KymaMarket | Elysium | `0xA1e2a5165F627f3297ddC10e38BB7A2AB7ed0e9B` | 21735351 |
+| KymaArt | Elysium | `0xF077Ffd554f677087317cc92C6684f979552471D` | 21735324 |
+
+The HyperEVM and Elysium addresses match because the deployer had the same nonces on both chains. Owner and treasury
+of every contract: the owner wallet; registrar: the keeper; `initialize` done; gas tank 0.15 HYPE.
+
+1. **Big blocks for the deployer.** `KymaVault` needs about 7.3M gas; HyperEVM small blocks carry 3M. Switch the deployer to big blocks with the HyperCore action `evmUserModify { usingBigBlocks: true }`: an L1 action signed by the deployer key (phantom agent, EIP-712 domain `Exchange`, chain id 1337, source `a`) and posted to `https://api.hyperliquid.xyz/exchange`. It costs nothing; check it with `eth_usingBigBlocks`. The deployer must exist on HyperCore first (the 2 USDC send).
 2. **HyperEVM contracts:** `cd contracts/hyperevm && forge script script/Deploy.s.sol --rpc-url $HYPEREVM_RPC_URL --sender $DEPLOYER_ADDRESS` (simulation), then the same with `--broadcast --private-key $DEPLOYER_PRIVATE_KEY` after the yes. Export the root `.env` into the shell first (for example `node --env-file=../../.env` wrapping `forge`), since Foundry only reads a `.env` next to `foundry.toml`. About 10.6M gas: StreakLogic, OutcomeRegistry, KymaVault. Write `NEXT_PUBLIC_VAULT_ADDRESS`, `NEXT_PUBLIC_REGISTRY_ADDRESS` and `HYPEREVM_FROM_BLOCK` to `.env`.
 3. **Deployer back to small blocks** (optional).
 4. **Elysium contracts:** `cd contracts/elysium && forge script script/Deploy.s.sol --rpc-url $ELYSIUM_RPC_URL`, then `--broadcast` after the yes. About 6.8M gas: KymaArt, KymaStreaks, KymaMarket. Write `NEXT_PUBLIC_STREAKS_ADDRESS`, `NEXT_PUBLIC_MARKET_ADDRESS` and `ELYSIUM_FROM_BLOCK`.
