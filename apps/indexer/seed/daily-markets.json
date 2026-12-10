@@ -1608,5 +1608,35 @@
   "details": "price:59.5557",
   "yesEntryPx": 0.49399,
   "firstHourVolume": 25.0
+ },
+ {
+  "outcome": 64735,
+  "asset": "BTC",
+  "expiry": "20261210-0600",
+  "target": 47544.0,
+  "settleFraction": 1.0,
+  "details": "price:48641.8",
+  "yesEntryPx": 0.5019,
+  "firstHourVolume": 3788.0
+ },
+ {
+  "outcome": 64739,
+  "asset": "ETH",
+  "expiry": "20261210-0600",
+  "target": 1419.1,
+  "settleFraction": 1.0,
+  "details": "price:1476.8",
+  "yesEntryPx": 0.49003,
+  "firstHourVolume": 209.0
+ },
+ {
+  "outcome": 64742,
+  "asset": "HYPE",
+  "expiry": "20261210-0600",
+  "target": 59.159,
+  "settleFraction": 1.0,
+  "details": "price:62.9765",
+  "yesEntryPx": 0.47696,
+  "firstHourVolume": 459.0
  }
 ]

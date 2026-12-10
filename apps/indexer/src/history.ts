@@ -29,6 +29,9 @@ export interface SeedMarket {
 interface EntryPx {
   px: string | null;
   vol: number;
+  /** which market this is, so a restarted process can still settle it (older entries lack these) */
+  asset?: Underlying;
+  expiry?: number;
 }
 
 const DAY = 86_400;
@@ -47,6 +50,7 @@ export class HistoryService {
   /** outcome ids of daily markets seen live, by asset+expiry */
   private known = new Map<string, number>();
   private running = false;
+  private hydrated = false;
 
   constructor(
     private readonly hl: HlInfo,
@@ -89,6 +93,15 @@ export class HistoryService {
     if (this.running) return;
     this.running = true;
     try {
+      if (!this.hydrated) {
+        // markets whose entry price was captured before a restart are not active any more, so the board loop
+        // will not report them again; without this their price is lost and the day goes into history without it
+        const entries = (await this.store.getMeta<Record<number, EntryPx>>("entryPx")) ?? {};
+        for (const [o, e] of Object.entries(entries)) {
+          if (e.asset && e.expiry && !this.known.has(`${e.asset}:${e.expiry}`)) this.known.set(`${e.asset}:${e.expiry}`, Number(o));
+        }
+        this.hydrated = true;
+      }
       await this.settleExpired(now);
       await this.fillGaps(now, daysBack);
       await this.fillEntryPrices(now);
@@ -205,7 +218,8 @@ export class HistoryService {
     const entries = (await this.store.getMeta<Record<number, EntryPx>>("entryPx")) ?? {};
     let changed = false;
     for (const [key, outcome] of this.known) {
-      const expiry = Number(key.split(":")[1]);
+      const [asset, exp] = key.split(":") as [Underlying, string];
+      const expiry = Number(exp);
       const openSec = expiry - DAY;
       if (entries[outcome] || now < openSec + 3600 + 120 || now > expiry - 60) continue;
       await new Promise((r) => setTimeout(r, 350));
@@ -218,7 +232,7 @@ export class HistoryService {
           pv += ((Number(c.h) + Number(c.l) + Number(c.c)) / 3) * vol;
           v += vol;
         }
-        entries[outcome] = { px: v > 0 ? (pv / v).toFixed(5) : null, vol: v };
+        entries[outcome] = { px: v > 0 ? (pv / v).toFixed(5) : null, vol: v, asset, expiry };
         changed = true;
       } catch (e) {
         this.log(`entry px ${key}: ${(e as Error).message}`);
