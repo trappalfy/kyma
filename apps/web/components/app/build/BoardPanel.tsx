@@ -4,6 +4,7 @@ import { UNDERLYINGS, type Side, type Underlying } from "@kyma/core";
 import { TriangleIcon } from "@kyma/ui";
 import type { BoardMarket, BoardResponse } from "@kyma/sdk";
 import { fmtCountdown, fmtPrice } from "@/lib/api";
+import { Flash, RollingText } from "@/components/motion/Live";
 import { pxFmt } from "@/lib/builder";
 import { Term } from "@/components/app/Term";
 
@@ -26,7 +27,7 @@ export function BoardPanel({ board, now, onPick, activeSlot }: Props) {
         </p>
         <p className="caption mt-3 flex justify-between text-ink/60">
           <span>Settles in</span>
-          <span className="tnum text-ink">{board ? fmtCountdown(board.settlesAt - now) : ""}</span>
+          <span className="text-ink">{board ? <RollingText text={fmtCountdown(board.settlesAt - now)} /> : ""}</span>
         </p>
       </div>
       <ul className="flex-1">
@@ -80,9 +81,7 @@ function PriceButton({ m, side, onPick, tour }: { m: BoardMarket; side: Side; on
       data-tour={tour}
       disabled={ask === null}
       onClick={() => onPick(m.asset, side)}
-      className={`relative flex h-12 items-center justify-between border border-ink px-3 text-left transition-colors ${
-        up ? "bg-ink text-cy hover:bg-ink-2" : "bg-white text-ink hover:bg-foam-2"
-      }`}
+      className={`water flex h-12 items-center justify-between border px-3.5 text-left ${up ? "water-up border-black text-cy" : "border-ink/15 bg-white text-ink"}`}
     >
       <span className="caption flex items-center gap-1.5">
         <TriangleIcon dir={side} size={7} />
@@ -91,8 +90,8 @@ function PriceButton({ m, side, onPick, tour }: { m: BoardMarket; side: Side; on
       </span>
       {ask !== null ? (
         <span className="text-right leading-none">
-          <span className="block text-[15px] font-semibold tnum">{pxFmt(ask)}</span>
-          <span className={`caption block ${up ? "text-cy/70" : "text-ink/60"}`}>{s.multiple ? `${s.multiple.toFixed(2)}×` : ""}</span>
+          <Flash value={ask} className="block text-[15px] font-semibold tnum">{pxFmt(ask)}</Flash>
+          <span className="caption block opacity-70">{s.multiple ? `${s.multiple.toFixed(2)}×` : ""}</span>
         </span>
       ) : (
         <span className="caption opacity-70">No offers</span>
@@ -109,7 +108,7 @@ export function BoardChips({ board, now, onPick, activeSlot }: Props) {
     <div data-tour="board" className="border-b border-[var(--line-soft)]">
       <div className="flex items-baseline justify-between px-4 pt-4 sm:px-6">
         <h2 className="display text-[26px]">Today&apos;s board</h2>
-        <span className="caption tnum text-ink/60">Settles in {board ? fmtCountdown(board.settlesAt - now) : ""}</span>
+        <span className="caption flex gap-1.5 text-ink/60">Settles in {board ? <RollingText text={fmtCountdown(board.settlesAt - now)} /> : ""}</span>
       </div>
       <p className="px-4 pt-1 text-[13px] text-ink/65 sm:px-6">Tap a price to use it for leg {String(activeSlot + 1).padStart(2, "0")}.</p>
       <div className="relative flex gap-2 overflow-x-auto px-4 pb-4 pt-3 sm:px-6" style={{ scrollbarWidth: "thin" }}>

@@ -7,7 +7,8 @@ import { UNDERLYINGS } from "@kyma/core";
 import { ArrowIcon, TriangleIcon } from "@kyma/ui";
 import type { SampleStreakResponse } from "@kyma/sdk";
 import { FiveLegsMark, type LegVisual } from "@/components/mark/FiveLegsMark";
-import { useSampleStreak } from "@/lib/api";
+import { fmtCountdown, useBoard, useNow, useSampleStreak } from "@/lib/api";
+import { RollingText } from "@/components/motion/Live";
 import { HERO } from "@/lib/copy";
 import { useCountUp } from "@/lib/useCountUp";
 
@@ -44,8 +45,8 @@ export function Hero() {
         {/* left column */}
         <div className="flex flex-col justify-between px-5 pb-8 pt-24 sm:px-8 lg:pb-12 lg:pt-28">
           <h1 className="display text-[clamp(84px,17vw,166px)] lg:text-[clamp(96px,11.5vw,166px)]" aria-label="Call it. Let it ride.">
-            {HERO.title.map((l) => (
-              <span key={l} className="block">
+            {HERO.title.map((l, i) => (
+              <span key={l} className="rise-line block" style={{ "--i": i } as React.CSSProperties}>
                 {l}
               </span>
             ))}
@@ -57,7 +58,7 @@ export function Hero() {
                 {HERO.ctaBuild}
                 <ArrowIcon />
               </Link>
-              <a href="#how" className="btn btn-secondary min-w-44">
+              <a href="#how" className="btn btn-light min-w-44">
                 {HERO.ctaHow}
                 <ArrowIcon />
               </a>
@@ -77,7 +78,9 @@ export function Hero() {
           </div>
           <div className="hidden lg:grid lg:grid-cols-[62.5%_31.5%_6%] border-b hairline">
             <div className="flex h-16 items-center px-6 caption">{HERO.grid[3]}</div>
-            <div className="border-l hairline" />
+            <div className="flex items-center gap-2 border-l hairline px-6 caption">
+              <HeroCountdown />
+            </div>
             <div className="border-l hairline" />
           </div>
 
@@ -200,5 +203,19 @@ function Strip({
         </li>
       </ol>
     </div>
+  );
+}
+
+/** Time left to today's 06:00 UTC settle, ticking in the hero grid. */
+function HeroCountdown() {
+  const { data } = useBoard();
+  const now = useNow();
+  if (!data) return null;
+  return (
+    <>
+      <span className="live-dot" aria-hidden />
+      <span>Settles in</span>
+      <RollingText text={fmtCountdown(data.settlesAt - now)} />
+    </>
   );
 }

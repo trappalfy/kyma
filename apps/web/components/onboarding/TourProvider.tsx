@@ -87,6 +87,49 @@ function findTarget(step: TourStep): HTMLElement | null {
   return els.find((el) => el.offsetParent !== null && el.getBoundingClientRect().width > 0) ?? null;
 }
 
+type Box = { x: number; y: number; w: number; h: number };
+
+const PAD = 8;
+const GAP = 14;
+const EDGE = 12;
+const HEADER_SAFE = 76;
+
+function reducedMotion() {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** The target's box in viewport coordinates, padded; a zero box in the middle of the screen when there is no target. */
+function goalBox(el: HTMLElement | null): Box {
+  if (!el) return { x: window.innerWidth / 2, y: window.innerHeight / 2, w: 0, h: 0 };
+  const r = el.getBoundingClientRect();
+  return { x: r.left - PAD, y: r.top - PAD, w: r.width + PAD * 2, h: r.height + PAD * 2 };
+}
+
+/** Scroll only when the target is not comfortably on screen, and leave room for the card. */
+function bringIntoView(el: HTMLElement, cardH: number, narrow: boolean) {
+  const r = el.getBoundingClientRect();
+  const vh = window.innerHeight;
+  const bottomSafe = narrow ? cardH + EDGE * 2 : EDGE;
+  if (r.top >= HEADER_SAFE && r.bottom <= vh - bottomSafe) return;
+  const room = vh - HEADER_SAFE - bottomSafe;
+  const offset = r.height < room ? HEADER_SAFE + (room - r.height) / 2 : HEADER_SAFE;
+  window.scrollTo({ top: window.scrollY + r.top - offset, behavior: reducedMotion() ? "auto" : "smooth" });
+}
+
+/** Card next to the box: below if it fits, else above, else beside, else pinned to the bottom of the screen. */
+function placeCard(b: Box, cw: number, ch: number): { left: number; top: number } {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const clampX = (x: number) => Math.min(Math.max(EDGE, x), vw - cw - EDGE);
+  const clampY = (y: number) => Math.min(Math.max(EDGE, y), vh - ch - EDGE);
+  if (b.w === 0) return { left: (vw - cw) / 2, top: (vh - ch) / 2 };
+  if (b.y + b.h + GAP + ch <= vh - EDGE) return { left: clampX(b.x), top: b.y + b.h + GAP };
+  if (b.y - GAP - ch >= EDGE) return { left: clampX(b.x), top: b.y - GAP - ch };
+  if (b.x + b.w + GAP + cw <= vw - EDGE) return { left: b.x + b.w + GAP, top: clampY(b.y) };
+  if (b.x - GAP - cw >= EDGE) return { left: b.x - GAP - cw, top: clampY(b.y) };
+  return { left: clampX(b.x), top: vh - ch - EDGE };
+}
+
 function TourOverlay({
   steps,
   index,
@@ -98,32 +141,63 @@ function TourOverlay({
   setIndex: (n: number) => void;
   onClose: () => void;
 }) {
-  const [rect, setRect] = useState<DOMRect | null>(null);
+  const spotRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const box = useRef<Box | null>(null);
+  const [shown, setShown] = useState(false);
   const step = steps[index]!;
 
+  // One animation loop per step: the spotlight eases towards the target's live box every frame (so it follows smooth
+  // scrolling and resizes without restarting a CSS transition), and the card fades in once the spotlight has settled.
   useLayoutEffect(() => {
     const el = findTarget(step);
-    if (!el) {
-      setRect(null);
-      return;
-    }
-    el.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    const update = () => setRect(el.getBoundingClientRect());
-    const t = setTimeout(update, 320);
-    update();
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, { passive: true });
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update);
-    };
-  }, [step]);
+    const card = cardRef.current;
+    const spot = spotRef.current;
+    if (!card || !spot) return;
+    const reduce = reducedMotion();
+    const narrow = window.innerWidth < 640;
+    setShown(false);
+    if (el) bringIntoView(el, card.offsetHeight, narrow);
 
-  useEffect(() => {
-    cardRef.current?.focus();
-  }, [index]);
+    let raf = 0;
+    let last = performance.now();
+    let still = 0;
+    let visible = false;
+    const tick = (now: number) => {
+      const dt = Math.min(64, now - last);
+      last = now;
+      const goal = goalBox(el);
+      const cur = box.current ?? (el ? goal : { ...goal });
+      const k = reduce ? 1 : 1 - Math.exp(-dt / 60);
+      const next = {
+        x: cur.x + (goal.x - cur.x) * k,
+        y: cur.y + (goal.y - cur.y) * k,
+        w: cur.w + (goal.w - cur.w) * k,
+        h: cur.h + (goal.h - cur.h) * k,
+      };
+      box.current = next;
+      spot.style.transform = `translate3d(${next.x}px, ${next.y}px, 0)`;
+      spot.style.width = `${next.w}px`;
+      spot.style.height = `${next.h}px`;
+      spot.style.borderColor = next.w > 12 ? "" : "transparent";
+
+      const moving = Math.max(Math.abs(goal.x - next.x), Math.abs(goal.y - next.y), Math.abs(goal.w - next.w), Math.abs(goal.h - next.h)) > 1;
+      still = moving ? 0 : still + 1;
+      if (!narrow) {
+        const pos = placeCard(next, card.offsetWidth, card.offsetHeight);
+        card.style.left = `${pos.left}px`;
+        card.style.top = `${pos.top}px`;
+      }
+      if (!visible && still >= 3) {
+        visible = true;
+        setShown(true);
+        card.focus({ preventScroll: true });
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [step]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -135,39 +209,15 @@ function TourOverlay({
     return () => document.removeEventListener("keydown", onKey);
   }, [index, steps.length, onClose, setIndex]);
 
-  const pad = 8;
-  const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
-  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
-  const cardW = Math.min(380, vw - 24);
-  let cardStyle: React.CSSProperties;
-  if (rect) {
-    const below = rect.bottom + pad + 12;
-    const fitsBelow = below + 230 < vh;
-    const top = fitsBelow ? below : Math.max(12, rect.top - pad - 12 - 230);
-    const left = Math.min(Math.max(12, rect.left), vw - cardW - 12);
-    cardStyle = { position: "fixed", top, left, width: cardW };
-  } else {
-    cardStyle = { position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: cardW };
-  }
-
   const last = index === steps.length - 1;
   return (
     <div className="fixed inset-0 z-[70]" role="presentation">
-      {rect ? (
-        <div
-          aria-hidden
-          className="pointer-events-none fixed border-2 border-cy transition-all duration-200"
-          style={{
-            top: rect.top - pad,
-            left: rect.left - pad,
-            width: rect.width + pad * 2,
-            height: rect.height + pad * 2,
-            boxShadow: "0 0 0 9999px rgba(10,10,11,0.64)",
-          }}
-        />
-      ) : (
-        <div aria-hidden className="fixed inset-0 bg-ink/65" />
-      )}
+      <div
+        ref={spotRef}
+        aria-hidden
+        className="pointer-events-none fixed left-0 top-0 border-2 border-cy will-change-transform"
+        style={{ width: 0, height: 0, boxShadow: "0 0 0 9999px rgba(10,10,11,0.64)" }}
+      />
       <div className="fixed inset-0" onClick={onClose} aria-hidden />
       <div
         ref={cardRef}
@@ -176,8 +226,8 @@ function TourOverlay({
         aria-labelledby="tour-title"
         aria-describedby="tour-body"
         tabIndex={-1}
-        style={cardStyle}
-        className="z-[71] border border-ink bg-foam p-5 text-ink outline-none"
+        data-shown={shown}
+        className="tour-card fixed bottom-3 left-3 right-3 z-[71] border border-ink bg-foam p-5 text-ink outline-none sm:bottom-auto sm:right-auto sm:w-[380px]"
       >
         <div className="caption flex items-center justify-between text-ink/60">
           <span>
@@ -189,22 +239,26 @@ function TourOverlay({
         </div>
         <div className="mt-2 flex gap-1" aria-hidden>
           {steps.map((_, k) => (
-            <span key={k} className={`h-1 flex-1 ${k <= index ? "bg-ink" : "bg-ink/15"}`} />
+            <span key={k} className="relative h-1 flex-1 overflow-hidden bg-ink/15">
+              <span className={`absolute inset-0 origin-left bg-ink transition-transform duration-500 ease-out ${k <= index ? "scale-x-100" : "scale-x-0"}`} />
+            </span>
           ))}
         </div>
-        <h2 id="tour-title" className="mt-4 text-[21px] font-semibold leading-tight">
-          {step.title}
-        </h2>
-        <div id="tour-body" className="mt-2 grid gap-2 text-[15px] leading-snug text-ink/85">
-          {step.body.map((p, k) => (
-            <p key={k}>{p}</p>
-          ))}
+        <div key={index}>
+          <h2 id="tour-title" className="mt-4 text-[21px] font-semibold leading-tight">
+            {step.title}
+          </h2>
+          <div id="tour-body" className="mt-2 grid gap-2 text-[15px] leading-snug text-ink/85">
+            {step.body.map((p, k) => (
+              <p key={k}>{p}</p>
+            ))}
+          </div>
+          {step.link && (
+            <Link href={step.link.href} className="mt-3 inline-block text-[15px] text-sea underline underline-offset-4" onClick={onClose}>
+              {step.link.label}
+            </Link>
+          )}
         </div>
-        {step.link && (
-          <Link href={step.link.href} className="mt-3 inline-block text-[15px] text-sea underline underline-offset-4" onClick={onClose}>
-            {step.link.label}
-          </Link>
-        )}
         <div className="mt-5 flex justify-between gap-2">
           <button type="button" className="btn btn-secondary h-10" disabled={index === 0} onClick={() => setIndex(index - 1)}>
             Back

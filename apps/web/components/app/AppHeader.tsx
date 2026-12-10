@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAccount, useSwitchChain } from "wagmi";
 import { useWallet } from "@/lib/wallet";
 import { Wordmark } from "@/components/site/SiteHeader";
@@ -112,21 +112,7 @@ export function AppHeader() {
         <Link href="/" aria-label="Kyma home" className="shrink-0">
           <Wordmark />
         </Link>
-        <nav aria-label="App" className="ml-2 hidden h-full items-stretch md:flex" data-tour="tabs">
-          {TABS.map((t) => {
-            const active = t.href === "/app" ? path === "/app" : path.startsWith(t.href);
-            return (
-              <Link
-                key={t.href}
-                href={t.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex items-center border-b-2 px-4 text-[15px] font-medium ${active ? "border-ink" : "border-transparent text-ink/60 hover:text-ink"}`}
-              >
-                {t.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <DesktopTabs path={path} />
         <div className="ml-auto flex items-center gap-2">
           <button type="button" className="chip h-10 hover:bg-foam-2" onClick={() => tour.start()} aria-label="Open the guided tour">
             Guide
@@ -145,7 +131,7 @@ export function AppHeader() {
               key={t.href}
               href={t.href}
               aria-current={active ? "page" : undefined}
-              className={`py-2.5 text-center text-[14px] font-medium ${active ? "bg-ink text-cy" : "text-ink/70"}`}
+              className={`tab-fill py-2.5 text-center text-[14px] font-medium ${active ? "" : "text-ink/70"}`}
             >
               {t.label}
             </Link>
@@ -153,5 +139,43 @@ export function AppHeader() {
         })}
       </nav>
     </header>
+  );
+}
+
+/** Desktop tabs with one underline that glides to the active tab (ease-out, no spring). */
+function DesktopTabs({ path }: { path: string }) {
+  const navRef = useRef<HTMLElement>(null);
+  const [bar, setBar] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const update = () => {
+      const a = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      setBar(a ? { x: a.offsetLeft, w: a.offsetWidth } : null);
+    };
+    update();
+    void document.fonts?.ready.then(update);
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [path]);
+  return (
+    <nav ref={navRef} aria-label="App" className="relative ml-2 hidden h-full items-stretch md:flex" data-tour="tabs">
+      {TABS.map((t) => {
+        const active = t.href === "/app" ? path === "/app" : path.startsWith(t.href);
+        return (
+          <Link
+            key={t.href}
+            href={t.href}
+            aria-current={active ? "page" : undefined}
+            className={`tab-link flex items-center px-4 text-[15px] font-medium transition-colors duration-200 ${active ? "text-ink" : "text-ink/60 hover:text-ink"}`}
+          >
+            {t.label}
+          </Link>
+        );
+      })}
+      {bar && (
+        <span aria-hidden className="tab-bar pointer-events-none absolute bottom-0 left-0 h-[2px] bg-ink" style={{ transform: `translateX(${bar.x}px)`, width: bar.w }} />
+      )}
+    </nav>
   );
 }

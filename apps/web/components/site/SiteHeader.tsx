@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowIcon, KymaMark, MenuIcon } from "@kyma/ui";
+import { ArrowIcon, KymaMark } from "@kyma/ui";
 import { ENV } from "@/lib/env";
+import { LiveStrip } from "@/components/site/LiveStrip";
 
 type Theme = "cy" | "ink" | "foam";
 
@@ -54,6 +55,8 @@ export function Wordmark({ className = "" }: { className?: string }) {
 export function SiteHeader({ heroGrid = true }: { heroGrid?: boolean }) {
   const theme = useSectionTheme();
   const [open, setOpen] = useState(false);
+  // the menu drains away before it unmounts
+  const [closing, setClosing] = useState(false);
   const [atTop, setAtTop] = useState(true);
   const menuBtn = useRef<HTMLButtonElement>(null);
 
@@ -64,9 +67,22 @@ export function SiteHeader({ heroGrid = true }: { heroGrid?: boolean }) {
     return () => window.removeEventListener("scroll", f);
   }, []);
 
+  const close = () => {
+    if (closing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setOpen(false);
+      return;
+    }
+    setClosing(true);
+    window.setTimeout(() => {
+      setOpen(false);
+      setClosing(false);
+    }, 420);
+  };
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
@@ -74,6 +90,7 @@ export function SiteHeader({ heroGrid = true }: { heroGrid?: boolean }) {
       document.body.style.overflow = "";
       menuBtn.current?.focus();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const inverted = theme === "ink";
@@ -105,17 +122,23 @@ export function SiteHeader({ heroGrid = true }: { heroGrid?: boolean }) {
                 ${ENV.tokenTicker}
               </a>
             )}
+            <div className="mr-auto hidden min-w-0 pl-2 min-[1400px]:block">
+              <LiveStrip />
+            </div>
             <button
               ref={menuBtn}
               type="button"
-              className="flex h-11 items-stretch border border-current text-[15px] font-medium"
+              className="btn btn-secondary menu-btn h-11 pl-5 pr-[22px] sm:min-w-36"
               aria-expanded={open}
               aria-controls="site-menu"
               onClick={() => setOpen(true)}
             >
-              <span className="flex items-center px-4 sm:w-32">Menu</span>
-              <span className="flex w-14 items-center justify-center border-l border-current">
-                <MenuIcon />
+              Menu
+              <span className="btn-badge" aria-hidden>
+                <svg width="14" height="8" viewBox="0 0 14 8" fill="none">
+                  <path className="menu-line-a" d="M1 1.5h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                  <path className="menu-line-b" d="M1 6.5h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
               </span>
             </button>
             {ENV.appLive ? (
@@ -140,33 +163,42 @@ export function SiteHeader({ heroGrid = true }: { heroGrid?: boolean }) {
       </header>
 
       {open && (
-        <div id="site-menu" role="dialog" aria-modal="true" aria-label="Menu" className="on-ink fixed inset-0 z-50 flex flex-col bg-ink text-cy">
+        <div
+          id="site-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+          data-state={closing ? "closing" : "open"}
+          className="site-menu on-ink fixed inset-0 z-50 flex flex-col text-cy"
+        >
           <div className="flex h-[72px] items-center justify-between border-b hairline-ink px-5 sm:px-8">
             <Wordmark />
-            <button type="button" className="btn btn-secondary h-11" onClick={() => setOpen(false)} autoFocus>
+            <button type="button" className="btn btn-secondary h-11 pl-5 pr-[22px]" onClick={close} autoFocus>
               Close
-              <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
-                <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" strokeWidth="1.5" />
-              </svg>
+              <span className="btn-badge" aria-hidden>
+                <svg width="10" height="10" viewBox="0 0 10 10">
+                  <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+              </span>
             </button>
           </div>
           <nav className="flex-1 overflow-y-auto px-5 py-8 sm:px-8">
             <ul className="grid gap-0">
               {MENU_LINKS.map((l, i) => (
-                <li key={l.label} className="border-b hairline-ink">
+                <li key={l.label} className="menu-item border-b hairline-ink" style={{ "--i": i } as React.CSSProperties}>
                   {l.external ? (
                     <a
                       href={l.href}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-baseline justify-between py-4 hover:text-foam"
-                      onClick={() => setOpen(false)}
+                      className="menu-link flex items-baseline justify-between py-4"
+                      onClick={close}
                     >
                       <span className="display text-[clamp(40px,7vw,88px)]">{l.label}</span>
                       <span className="caption">0{i + 1}</span>
                     </a>
                   ) : (
-                    <Link href={l.href} className="flex items-baseline justify-between py-4 hover:text-foam" onClick={() => setOpen(false)}>
+                    <Link href={l.href} className="menu-link flex items-baseline justify-between py-4" onClick={close}>
                       <span className={`display ${i === MENU_LINKS.length - 1 ? "text-[clamp(26px,3.6vw,44px)]" : "text-[clamp(40px,7vw,88px)]"}`}>
                         {l.label}
                       </span>

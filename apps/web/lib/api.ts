@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   BoardResponse,
   FeedEventDto,
@@ -63,6 +63,46 @@ export function useSampleStreak(asset: Underlying, side: Side) {
     staleTime: 60_000,
     retry: 2,
   });
+}
+
+const SAMPLE_COMBOS: [Underlying, Side][] = (["BTC", "ETH", "HYPE", "SOL"] as Underlying[]).flatMap((a) =>
+  (["up", "down"] as Side[]).map((s) => [a, s] as [Underlying, Side]),
+);
+
+/** Hits before the first miss, and the multiple reached by then. */
+export function sampleRun(d: SampleStreakResponse) {
+  let hits = 0;
+  let peak = 1;
+  for (const c of d.cells) {
+    if (c.state !== "hit") break;
+    hits++;
+    peak *= c.legMultiple;
+  }
+  return { hits, peak };
+}
+
+/** The call (asset and side) that rolled furthest over the last five days, for the How it works replay. */
+export function useLongestSample() {
+  const qs = useQueries({
+    queries: SAMPLE_COMBOS.map(([asset, side]) => ({
+      queryKey: ["sample", asset, side],
+      queryFn: () => api<SampleStreakResponse>(`/sample-streak?asset=${asset}&side=${side}`),
+      staleTime: 60_000,
+      retry: 2,
+    })),
+  });
+  if (qs.some((q) => q.isPending)) return undefined;
+  let best: SampleStreakResponse | undefined;
+  let bestRun = { hits: -1, peak: 0 };
+  for (const q of qs) {
+    if (!q.data) continue;
+    const r = sampleRun(q.data);
+    if (r.hits > bestRun.hits || (r.hits === bestRun.hits && r.peak > bestRun.peak)) {
+      best = q.data;
+      bestRun = r;
+    }
+  }
+  return best;
 }
 
 export function useStats() {

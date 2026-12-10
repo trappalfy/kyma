@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { erc20Abi } from "viem";
 import { useAccount, useReadContract, useSwitchChain } from "wagmi";
 import { useWallet } from "@/lib/wallet";
+import { Tween } from "@/components/motion/Live";
 import { DEFAULT_PARAMS } from "@kyma/core";
 import { SYSTEM } from "@kyma/sdk";
 import { ArrowIcon } from "@kyma/ui";
@@ -190,9 +191,9 @@ export function Ticket(p: TicketProps) {
               role="radio"
               aria-checked={payIndex === i}
               onClick={() => setPayIndex(i)}
-              className="chip h-10 justify-center px-1 text-[11px] hover:bg-foam-2 aria-checked:hover:bg-ink"
+              className="chip h-10 justify-center whitespace-nowrap px-1 text-[11px] hover:bg-foam-2 aria-checked:hover:bg-ink"
             >
-              {label}
+              <PayLabel label={label} />
             </button>
           ))}
         </div>
@@ -218,8 +219,12 @@ export function Ticket(p: TicketProps) {
         <dd className="text-right tnum">{calc.prices.slice(1).map(pxFmt).join(" · ")}</dd>
         <dt className="mt-2 font-semibold">{APP.allHit}</dt>
         <dd className="mt-2 text-right">
-          <span className="block text-[18px] font-semibold tnum">{e ? `${usd(e.ifAllHit6)} USDC` : ""}</span>
-          <span className="num block text-[30px]">{calc.multipleAllHit ? `${calc.multipleAllHit.toFixed(2)}×` : ""}</span>
+          <span className="block text-[18px] font-semibold tnum">
+            {e ? <Tween value={Number(e.ifAllHit6) / 1e6} format={(v) => `${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`} /> : ""}
+          </span>
+          <span className="num block text-[30px]">
+            {calc.multipleAllHit ? <Tween value={calc.multipleAllHit} format={(v) => `${v.toFixed(2)}×`} /> : ""}
+          </span>
         </dd>
         <dt className="text-ink/70">{APP.banked}</dt>
         <dd className="text-right tnum">{e ? (e.bankedBeforeLast6 === 0n ? "0.00 USDC" : `up to ${usd(e.bankedBeforeLast6)} USDC`) : ""}</dd>
@@ -321,5 +326,17 @@ function OpenProgress({ stages, phase, onReset }: { stages: OpenStage[]; phase: 
         </div>
       )}
     </div>
+  );
+}
+
+/** "Elysium (via Relay)" reads as one line: the route note drops the caps and brackets. */
+function PayLabel({ label }: { label: string }) {
+  const m = /^(.*) \((.*)\)$/.exec(label);
+  if (!m) return <>{label}</>;
+  return (
+    <>
+      {m[1]}
+      <span className="normal-case tracking-normal opacity-70">{m[2]}</span>
+    </>
   );
 }

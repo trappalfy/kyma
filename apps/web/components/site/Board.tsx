@@ -6,6 +6,7 @@ import { SideChip } from "@kyma/ui";
 import type { BoardMarket, HistoryDay } from "@kyma/sdk";
 import { BOARD } from "@/lib/copy";
 import { fmtCountdown, fmtPrice, useBoard, useHistory, useNow } from "@/lib/api";
+import { Flash, RollingText } from "@/components/motion/Live";
 
 export function Board() {
   return (
@@ -69,7 +70,7 @@ export function BoardTable({ compact = false }: { compact?: boolean }) {
               </td>
               <PriceCell side="up" ask={m?.up.ask} multiple={m?.up.multiple} loading={!m} compact={compact} />
               <PriceCell side="down" ask={m?.down.ask} multiple={m?.down.multiple} loading={!m} compact={compact} />
-              <td className="px-4 py-4 text-right tnum sm:px-6">{m ? fmtCountdown(m.expiry - now) : ""}</td>
+              <td className="px-4 py-4 text-right tnum sm:px-6">{m ? <RollingText text={fmtCountdown(m.expiry - now)} /> : ""}</td>
             </tr>
           ))}
         </tbody>
@@ -96,10 +97,10 @@ function PriceCell({
       {loading ? (
         <span className="skeleton ml-auto block h-6 w-24" />
       ) : ask ? (
-        <span className="inline-flex items-center gap-3">
+        <Flash value={ask} className="inline-flex items-center gap-3">
           <SideChip side={side} size="sm" label={Number(ask).toFixed(2)} />
           <span className="num w-16 text-right text-[24px]">{multiple ? `${multiple.toFixed(2)}×` : ""}</span>
-        </span>
+        </Flash>
       ) : (
         <span className="caption text-ink/70">No offers</span>
       )}

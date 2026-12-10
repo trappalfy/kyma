@@ -5,6 +5,7 @@ import { TriangleIcon } from "@kyma/ui";
 import { APP } from "@/lib/copy";
 import { pxFmt, type LegChoice } from "@/lib/builder";
 import { Term } from "@/components/app/Term";
+import { Flash, Tween } from "@/components/motion/Live";
 
 interface Props {
   legs: LegChoice[];
@@ -108,9 +109,9 @@ export function Slots({ legs, prices, leg1Waits = false, active, setActive, upda
               <div className="flex items-end justify-between border-t border-[var(--line-soft)] pt-2.5">
                 <span className="leading-none">
                   <span className="caption block text-ink/60">{i === 0 && !leg1Waits ? "Price" : "Price, est."}</span>
-                  <span className="mt-1 block text-[17px] font-semibold tnum">{px !== null ? pxFmt(px) : "No offers"}</span>
+                  <Flash value={px} className="mt-1 block text-[17px] font-semibold tnum">{px !== null ? pxFmt(px) : "No offers"}</Flash>
                 </span>
-                <span className="num text-[26px] leading-none">{px ? `${(1 / px).toFixed(2)}×` : ""}</span>
+                <span className="num text-[26px] leading-none">{px ? <Tween value={1 / px} format={(v) => `${v.toFixed(2)}×`} /> : ""}</span>
               </div>
               {legs.length > 2 ? (
                 <button

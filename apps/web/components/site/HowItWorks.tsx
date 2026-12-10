@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { HOW } from "@/lib/copy";
-import { useSampleStreak } from "@/lib/api";
+import { useLongestSample } from "@/lib/api";
 
 /** S2 (ink): four steps + a cyan chain of five cells. A pulse runs along the line when a leg hits (money rolls on). */
 export function HowItWorks() {
@@ -37,8 +37,10 @@ export function HowItWorks() {
   );
 }
 
+const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "2-digit", timeZone: "UTC" });
+
 function Chain() {
-  const { data } = useSampleStreak("BTC", "up");
+  const data = useLongestSample();
   const ref = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(-1);
   const [reduced, setReduced] = useState(false);
@@ -75,48 +77,72 @@ function Chain() {
   }, [data, reduced]);
 
   const cells = data?.cells ?? [];
+  const call = data ? `${data.asset} ${data.side === "up" ? "Up" : "Down"}` : "";
   let mult = 1;
   const running: number[] = [];
   let busted = -1;
   cells.forEach((c, i) => {
     if (busted >= 0) return;
-    if (c.state === "miss") {
+    if (c.state !== "hit") {
       busted = i;
       return;
     }
     mult *= c.legMultiple;
     running[i] = mult;
   });
+  const hits = busted < 0 ? cells.length : busted;
+  const done = step >= 4 || reduced;
 
   return (
-    <div ref={ref} aria-label="How money rolls through a streak, replayed on the last five BTC daily markets" role="img">
-      <div className="caption mb-4 text-cy/70">Last five BTC daily markets, Up, before fees</div>
-      <ol className="grid grid-cols-5 gap-0">
+    <div
+      ref={ref}
+      aria-label={data ? `How money rolls through a streak, replayed on the last five ${call} daily markets` : "How money rolls through a streak"}
+      role="img"
+    >
+      <div className="caption mb-4 min-h-[1lh] text-cy/70">
+        {data ? `Longest run of the last five days: ${call}, before fees` : "Loading the last five days"}
+      </div>
+      <ol className="grid grid-cols-5 gap-[var(--chain-gap)] [--chain-gap:8px] sm:[--chain-gap:16px] xl:[--chain-gap:22px]">
         {[0, 1, 2, 3, 4].map((i) => {
           const c = cells[i];
-          const active = step >= i && c && (busted < 0 || i <= busted);
-          const isMiss = active && i === busted;
+          const reached = step >= i && !!c;
+          const played = reached && (busted < 0 || i <= busted);
+          const isMiss = played && i === busted;
+          const skipped = reached && busted >= 0 && i > busted;
           return (
             <li key={i} className="relative">
               <div
                 className={`relative z-10 flex aspect-square flex-col justify-between border p-2 transition-colors duration-300 sm:p-3 ${
-                  isMiss ? "border-miss text-miss" : active ? "border-cy bg-cy text-ink" : "border-cy/40 text-cy/70"
+                  isMiss
+                    ? "border-miss text-miss"
+                    : played
+                      ? "border-cy bg-cy text-ink"
+                      : skipped
+                        ? "border-cy/20 text-cy/35"
+                        : "border-cy/40 text-cy/70"
                 }`}
               >
-                <span className="caption">0{i + 1}</span>
-                <span className="num text-[clamp(18px,2.6vw,34px)]">
-                  {active && c ? (isMiss ? "Miss" : `${c.legMultiple.toFixed(2)}×`) : ""}
+                <span className="caption flex flex-wrap justify-between gap-x-2">
+                  <span>0{i + 1}</span>
+                  {c && <span className="hidden opacity-80 xl:inline">{DAY.format(new Date(c.expiry * 1000))}</span>}
                 </span>
+                {skipped ? (
+                  <span className="caption hidden leading-tight sm:inline">Not played</span>
+                ) : (
+                  <span className="num text-[clamp(18px,2.6vw,34px)]">
+                    {played && c ? (isMiss ? "Miss" : `${c.legMultiple.toFixed(2)}×`) : ""}
+                  </span>
+                )}
               </div>
               {i < 4 && (
-                <div className="absolute left-full top-1/2 z-0 h-px w-full -translate-y-1/2 bg-cy/35" aria-hidden>
-                  {step > i && busted !== i && (busted < 0 || i < busted) && !reduced && (
-                    <span className="absolute -top-[3px] left-0 h-[7px] w-[7px] bg-cy" style={{ animation: "pulse-x 900ms ease-out forwards" }} />
+                <div className="absolute left-full top-1/2 z-0 h-px w-[var(--chain-gap)] -translate-y-1/2 bg-cy/35" aria-hidden>
+                  {step > i && (busted < 0 || i < busted) && !reduced && (
+                    <span className="absolute -top-[3px] left-0 h-[7px] w-[7px] bg-cy" style={{ animation: "pulse-x 700ms ease-in-out forwards" }} />
                   )}
                 </div>
               )}
-              {active && c && !isMiss && (
-                <span className="caption absolute -bottom-7 left-0 whitespace-nowrap text-cy/80">
+              {played && c && !isMiss && (
+                <span className="caption absolute -bottom-7 left-0 hidden whitespace-nowrap text-cy/80 sm:inline">
                   +1 · {running[i]?.toFixed(2)}×
                 </span>
               )}
@@ -124,10 +150,18 @@ function Chain() {
           );
         })}
       </ol>
-      <style>{`@keyframes pulse-x { from { left: 0; opacity: 1 } to { left: calc(100% - 7px); opacity: .9 } }`}</style>
-      <div className="mt-14 flex items-baseline justify-between border-t hairline-ink pt-4">
-        <span className="caption text-cy/70">{busted >= 0 ? `Stopped at leg ${busted + 1}` : "Rolled through five legs"}</span>
-        <span className="num text-[44px]">{step >= 4 || reduced ? (busted >= 0 ? "0.00×" : `${mult.toFixed(2)}×`) : ""}</span>
+      <style>{`@keyframes pulse-x { 0% { left: -7px; opacity: 0 } 15% { opacity: 1 } 100% { left: 100%; opacity: 0 } }`}</style>
+      <div className="mt-14 flex items-baseline justify-between gap-6 border-t hairline-ink pt-4">
+        <span className="caption text-cy/70">
+          {!data || !done
+            ? ""
+            : busted < 0
+              ? "Rolled through five legs"
+              : hits > 0
+                ? `Rolled ${hits} ${hits === 1 ? "leg" : "legs"} to ${mult.toFixed(2)}×, then missed leg ${busted + 1}`
+                : `Stopped at leg ${busted + 1}`}
+        </span>
+        <span className={`num text-[44px] ${done && data ? "" : "invisible"}`}>{busted >= 0 || !data ? "0.00×" : `${mult.toFixed(2)}×`}</span>
       </div>
     </div>
   );

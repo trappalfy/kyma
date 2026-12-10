@@ -7,6 +7,7 @@ import { StreakMath } from "@/components/site/StreakMath";
 import { HoldSell } from "@/components/site/HoldSell";
 import { Faq } from "@/components/site/Faq";
 import { Footer } from "@/components/site/Footer";
+import { RevealHeadings } from "@/components/motion/Live";
 
 export default function Home() {
   return (
@@ -21,6 +22,7 @@ export default function Home() {
         <HoldSell />
         <Faq />
       </main>
+      <RevealHeadings />
       <Footer />
     </>
   );
