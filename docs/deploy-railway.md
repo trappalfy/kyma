@@ -121,6 +121,22 @@ record ([Spaceship: Alias records](https://www.spaceship.com/knowledgebase/dns-a
 ALIAS and CNAME-flattened roots. If the root still won't verify after an hour, the fallback is to move the domain's
 nameservers to Cloudflare (free) and use a flattened CNAME there. Keep Cloudflare's proxy off, or SSL mode on Full.
 
+## Pre-launch gate
+
+Until launch the site is closed: while the web service has `SITE_ACCESS_KEY` set, every page shows "Kyma is in
+development" (`/soon`, not indexed, `robots.txt` disallows everything). Opening `https://kyma.fun/access/<key>` once
+sets a cookie on that browser for 180 days and the whole site opens for it. The key is a secret: it lives only in
+the Railway variable (in `variables.ignore`), never in git.
+
+```sh
+# set or change the key (changing it signs every browser out)
+printf '%s' '<key>' | railway variable set SITE_ACCESS_KEY --stdin --service web
+# open the site to everyone at launch
+railway variable delete SITE_ACCESS_KEY --service web
+```
+
+The API at `api.kyma.fun` is not gated: it serves public onchain data only.
+
 ## Cost
 
 These are Railway's published rates ([pricing](https://docs.railway.com/pricing/plans)): RAM $10 per GB-month, CPU $20

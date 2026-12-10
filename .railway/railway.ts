@@ -154,6 +154,8 @@ export default defineRailway(() => {
         // optional server overrides of the region check (apps/web/lib/geo.ts)
         "web/GEO_BLOCK",
         "web/GEO_BLOCKED_COUNTRIES",
+        // pre-launch gate key (apps/web/lib/access.ts); remove the variable in the dashboard to open the site
+        "web/SITE_ACCESS_KEY",
       ],
     },
     resources: [web, indexer, keeper, indexerData],
