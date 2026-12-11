@@ -26,7 +26,7 @@ import { parseRetryableData, retryableTicketId } from "./retryable";
 
 export interface Chain {
   hyper: PublicClient;
-  /** HyperEVM reads of older blocks: the same URLs in reverse order, because a free-tier node (listed first) serves only the newest ~128 blocks */
+  /** HyperEVM log scans of older blocks: the URLs after the first (the free-tier node listed first serves only the newest ~110 blocks), no retries */
   hyperOld: PublicClient;
   ely: PublicClient;
   wallet: WalletClient | null;
@@ -36,8 +36,10 @@ export interface Chain {
 export function connect(c: KeeperConfig): Chain {
   // HYPEREVM_RPC_URL / ELYSIUM_RPC_URL may list several URLs: the first serves, the next take over on errors
   const hyper = createPublicClient({ chain: hyperEvm, transport: rpcTransport(c.hyperEvmRpc, hyperEvm, { retryCount: 4, retryDelay: 800 }) }) as PublicClient;
-  const oldFirst = rpcUrls(c.hyperEvmRpc).reverse().join(",") || undefined;
-  const hyperOld = createPublicClient({ chain: hyperEvm, transport: rpcTransport(oldFirst, hyperEvm, { retryCount: 4, retryDelay: 800 }) }) as PublicClient;
+  const urls = rpcUrls(c.hyperEvmRpc);
+  const older = (urls.length > 1 ? urls.slice(1) : urls).join(",") || undefined;
+  // one attempt: a rate-limited public RPC fails fast and the backfill waits for the next tick
+  const hyperOld = createPublicClient({ chain: hyperEvm, transport: rpcTransport(older, hyperEvm, { retryCount: 0 }) }) as PublicClient;
   const ely = createPublicClient({ chain: elysium, transport: rpcTransport(c.elysiumRpc, elysium, { retryCount: 4, retryDelay: 800 }) }) as PublicClient;
   if (c.mode === "live" && c.privateKey) {
     const account = privateKeyToAccount(c.privateKey);
@@ -316,22 +318,19 @@ export async function ticketTimeout(ch: Chain, ticketId: Hex): Promise<number | 
   }
 }
 
-/** Blocks behind the head that a free-tier node still serves; older ranges go to `hyperOld` first. */
-export const RECENT_BLOCKS = 100n;
-
 /**
- * Tickets the vault sent in [fromBlock, toBlock], scanned in small spans. Every vault call that sends a ticket
+ * Tickets the vault sent in [fromBlock, toBlock], scanned in small spans; `older` ranges go through `hyperOld`. Every vault call that sends a ticket
  * (open, payout, pushUpdates) emits a vault event, so only the vault's own transactions are read, never the
  * other senders that share the Elysium inbox. A ticket that still has a timeout on Elysium was not redeemed yet;
  * the caller decides when it counts as stuck.
  */
-export async function scanTickets(ch: Chain, c: KeeperConfig, vault: Address, fromBlock: bigint, toBlock: bigint): Promise<TicketStatus[]> {
+export async function scanTickets(ch: Chain, c: KeeperConfig, vault: Address, fromBlock: bigint, toBlock: bigint, older = false): Promise<TicketStatus[]> {
   const out: TicketStatus[] = [];
   const inbox = SYSTEM.hyperEvm.elyInbox.toLowerCase();
   const bridge = SYSTEM.hyperEvm.elyBridge.toLowerCase();
   for (let a = fromBlock; a <= toBlock; a += c.logSpan) {
     const b = a + c.logSpan - 1n > toBlock ? toBlock : a + c.logSpan - 1n;
-    const cl = toBlock - a >= RECENT_BLOCKS ? ch.hyperOld : ch.hyper;
+    const cl = older ? ch.hyperOld : ch.hyper;
     const vaultLogs = await cl.getLogs({ address: vault, fromBlock: a, toBlock: b });
     const txs = [...new Set(vaultLogs.map((l) => l.transactionHash).filter((h): h is Hex => !!h))];
     for (const hash of txs) {

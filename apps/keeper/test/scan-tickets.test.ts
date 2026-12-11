@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { encodeAbiParameters, encodeEventTopics, keccak256, parseAbiItem, type Address, type Hex } from "viem";
 import { SYSTEM } from "@kyma/sdk";
-import { RECENT_BLOCKS, scanTickets, type Chain } from "../src/chain";
+import { scanTickets, type Chain } from "../src/chain";
 import type { KeeperConfig } from "../src/config";
 
 const F = new URL("./fixtures/retryable-2732399.json", import.meta.url).pathname;
@@ -56,22 +56,17 @@ describe("scanTickets", () => {
       keeper: null,
     } as unknown as Chain;
 
-    const head = 1_050n;
-    const out = await scanTickets(ch, { logSpan: 500n } as KeeperConfig, VAULT, 0n, head);
+    // an older range goes through hyperOld, in spans of logSpan, reading only the vault's logs
+    const out = await scanTickets(ch, { logSpan: 500n } as KeeperConfig, VAULT, 0n, 1_050n, true);
 
     expect(out).toHaveLength(1);
     expect(out[0]?.ticketId).toBe(f.expectedTicketId);
     expect(out[0]?.messageNum).toBe(BigInt(f.messageNumber));
     expect(out[0]?.pending).toBe(true);
     expect(out[0]?.created).toBe(true);
-
-    // vault-filtered getLogs only; old spans go to the reversed (public-first) client, the newest span to the private node
-    expect(calls.filter((x) => x.includes("getLogs")).every((x) => x.endsWith(VAULT))).toBe(true);
-    expect(calls).toContain("old:getLogs 0-499 " + VAULT);
-    expect(calls).toContain("old:getLogs 500-999 " + VAULT);
-    expect(head - 1000n).toBeLessThan(RECENT_BLOCKS);
-    expect(calls).toContain("recent:getLogs 1000-1050 " + VAULT);
+    expect(calls.filter((x) => x.includes("getLogs"))).toEqual([`old:getLogs 0-499 ${VAULT}`, `old:getLogs 500-999 ${VAULT}`, `old:getLogs 1000-1050 ${VAULT}`]);
     expect(calls).toContain(`old:receipt ${f.parentTx}`);
+    expect(calls.some((x) => x.startsWith("recent:"))).toBe(false);
   });
 
   it("skips spans with no vault transactions without reading receipts", async () => {

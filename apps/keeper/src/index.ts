@@ -16,6 +16,7 @@ import { UNDERLYINGS, coinOf, encoding, underlyingIndex, type Underlying } from 
 import { HlInfo, kymaVaultAbi, outcomeRegistryAbi, SYSTEM } from "@kyma/sdk";
 import type { Abi } from "viem";
 import { describe, loadConfig } from "./config";
+import { TicketCursor } from "./ticket-cursor";
 import { ARB_RETRYABLE_ABI, connect, execute, executeVaultBatch, loadStreaks, registeredOutcome, registryState, scanTickets, ticketTimeout, vaultParams, type PlannedTx, type TicketStatus, type TxResult } from "./chain";
 import {
   accountMismatch,
@@ -50,7 +51,7 @@ if (c.mode === "live") log("LIVE MODE: transactions will be sent from the keeper
 const hl = new HlInfo(c.hlInfoUrl);
 const ch = connect(c);
 const alerted = new Map<string, number>();
-let lastTicketBlock: bigint | null = null;
+const ticketCursor = new TicketCursor();
 /** tickets still open on Elysium, rechecked every tick until executed */
 const watching = new Map<string, TicketStatus>();
 /** set by each tick: something is due soon, so the next tick comes after KEEPER_TICK_MS instead of KEEPER_IDLE_TICK_MS */
@@ -208,15 +209,21 @@ async function tick() {
     // 4. retryables (incremental scan): one keeper watches them
     if (lead) {
     const head = await ch.hyper.getBlockNumber();
-    const from = lastTicketBlock ?? head - 2_000n;
-    let scanned = true;
-    const tickets = await scanTickets(ch, c, vault, from, head).catch((e) => {
-      plan.notes.push(`ticket scan failed: ${(e as Error).message.split("\n")[0]}`);
-      scanned = false;
-      return [];
-    });
-    // a failed scan keeps its start block, so the next tick covers those blocks again instead of skipping them
-    if (scanned) lastTicketBlock = head + 1n;
+    const { recent, old } = ticketCursor.plan(head);
+    const tickets: TicketStatus[] = [];
+    const first = (e: unknown) => (e as Error).message.split("\n")[0];
+    // a failed scan leaves its blocks in the cursor, so a later tick covers them instead of skipping them
+    if (recent)
+      await scanTickets(ch, c, vault, recent.from, recent.to).then(
+        (t) => (tickets.push(...t), ticketCursor.recentDone(recent.to)),
+        (e) => plan.notes.push(`ticket scan failed for blocks ${recent.from}-${recent.to}: ${first(e)}`),
+      );
+    if (old)
+      await scanTickets(ch, c, vault, old.from, old.to, true).then(
+        (t) => (tickets.push(...t), ticketCursor.oldDone(old.to)),
+        (e) => plan.notes.push(`older blocks ${old.from}-${old.to} wait for the next tick: ${first(e)}`),
+      );
+    if (ticketCursor.behind) plan.notes.push(`ticket backfill: ${ticketCursor.behind} older block(s) left`);
     const fresh = new Set<string>();
     for (const t of tickets) {
       plan.tickets.push({ ...t, messageNum: t.messageNum.toString() });
