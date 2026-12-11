@@ -175,6 +175,9 @@ nonce 0), Elysium 6.83M gas. Total well under 0.01 HYPE at current gas prices.
 
 The HyperEVM and Elysium addresses match because the deployer had the same nonces on both chains. Owner and treasury
 of every contract: the owner wallet; registrar: the keeper; `initialize` done; gas tank 0.15 HYPE.
+On 2026-12-11 the keeper went live, and the owner lowered `gasTankMin` from 0.1 to 0.02 HYPE with `setParams` (tx
+`0x939aec045552555925e042e46c29a94f4b339fd77b81175b6d8d5a4fa1d64825`, every other parameter unchanged): 0.15 HYPE now
+covers about 26 small streaks before opens pause. Top the tank up as streaks come in.
 
 1. **Big blocks for the deployer.** `KymaVault` needs about 7.3M gas; HyperEVM small blocks carry 3M. Switch the deployer to big blocks with the HyperCore action `evmUserModify { usingBigBlocks: true }`: an L1 action signed by the deployer key (phantom agent, EIP-712 domain `Exchange`, chain id 1337, source `a`) and posted to `https://api.hyperliquid.xyz/exchange`. It costs nothing; check it with `eth_usingBigBlocks`. The deployer must exist on HyperCore first (the 2 USDC send).
 2. **HyperEVM contracts:** `cd contracts/hyperevm && forge script script/Deploy.s.sol --rpc-url $HYPEREVM_RPC_URL --sender $DEPLOYER_ADDRESS` (simulation), then the same with `--broadcast --private-key $DEPLOYER_PRIVATE_KEY` after the yes. Export the root `.env` into the shell first (for example `node --env-file=../../.env` wrapping `forge`), since Foundry only reads a `.env` next to `foundry.toml`. About 10.6M gas: StreakLogic, OutcomeRegistry, KymaVault. Write `NEXT_PUBLIC_VAULT_ADDRESS`, `NEXT_PUBLIC_REGISTRY_ADDRESS` and `HYPEREVM_FROM_BLOCK` to `.env`.
