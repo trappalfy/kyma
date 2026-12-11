@@ -80,16 +80,21 @@ Do this from the repo root on the Mac where the Railway CLI is logged in (`railw
    example takes the values from the local `.env` without printing them; `envval` drops a trailing `# comment`:
    ```sh
    envval() { grep "^$1=" .env | cut -d= -f2- | sed -E 's/[[:space:]]+#.*$//' | tr -d '\n'; }
-   # keeper: private RPC first, public as fallback
-   envval HYPEREVM_RPC_URL | railway variable set HYPEREVM_RPC_URL --stdin --service keeper --skip-deploys
-   # indexer: public first, private as fallback (it reads old blocks, which free plans serve as paid "archive" requests)
-   printf 'https://rpc.hyperliquid.xyz/evm,%s' "$(envval HYPEREVM_RPC_URL | cut -d, -f1)" | railway variable set HYPEREVM_RPC_URL --stdin --service indexer --skip-deploys
+   # free RPCs that serve old HyperEVM logs (up to 1000 blocks per eth_getLogs); the official public RPC last
+   OLD=https://rpc.hyperlend.finance,https://hyperliquid-json-rpc.stakely.io,https://rpc.hyperliquid.xyz/evm
+   # keeper: private RPC first, then the free ones
+   printf '%s,%s' "$(envval HYPEREVM_RPC_URL | cut -d, -f1)" "$OLD" | railway variable set HYPEREVM_RPC_URL --stdin --service keeper --skip-deploys
+   # indexer: the free ones first, private last (it reads old blocks, which free plans serve as paid "archive" requests)
+   printf '%s,%s' "$OLD" "$(envval HYPEREVM_RPC_URL | cut -d, -f1)" | railway variable set HYPEREVM_RPC_URL --stdin --service indexer --skip-deploys
    # only when the owner switches the keeper to live, after the deploy:
    envval KEEPER_PRIVATE_KEY | railway variable set KEEPER_PRIVATE_KEY --stdin --service keeper
    ```
    Chainstack's free plan answers `eth_getLogs` only for about the newest 128 HyperEVM blocks; older ranges get HTTP 403
-   ("Archive ... not available on your current plan") and fall through to the next URL. The keeper's incremental ticket
-   scan stays inside that window; its first scan after a start (2,000 blocks back) is served by the public fallback.
+   ("Archive ... not available on your current plan") and fall through to the next URL. The keeper scans the newest
+   blocks through it and sends older ones (the 2,000-block lookback after a start) to the URLs after the first.
+   The official public RPC rate limits `eth_getLogs` heavily (on 2026-12-11 it answered `-32005 rate limited` to
+   single requests for hours), so community RPCs that serve old logs come before it. They are only read from; every
+   transaction goes through the first URL.
    Then seal `KEEPER_PRIVATE_KEY` in the dashboard (the variable's menu, then Seal). Once sealed, the dashboard and
    the CLI no longer show its value.
 6. **DNS at Spaceship** (next section). Certificates are issued automatically, usually within an hour of the records
